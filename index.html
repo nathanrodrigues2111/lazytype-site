@@ -3,171 +3,603 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LazyType: free grammar fixes on your own Cloudflare Worker</title>
-<meta name="description" content="LazyType underlines spelling and grammar mistakes as you type, fixes them in one keystroke and rewrites text in the tone you pick. All AI runs on your own free Cloudflare Worker.">
+<title>LazyType: a writing helper that runs on your own Cloudflare Worker</title>
+<meta name="description" content="LazyType underlines spelling and grammar mistakes as you type, fixes them with one key, rewrites in the tone you pick and learns your habits. It runs on your own free Cloudflare Worker. Try it on the page.">
+<link rel="canonical" href="https://nathanrodrigues2111.github.io/lazytype-site/">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
-<meta property="og:title" content="LazyType">
-<meta property="og:description" content="Free grammar fixes and rewrites in any text box, powered by your own Cloudflare Worker.">
-<meta property="og:image" content="assets/logo-512.png">
-<link rel="icon" href="assets/favicon-32.png" type="image/png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LazyType">
+<meta property="og:title" content="LazyType: write it lazy, send it right">
+<meta property="og:description" content="Fixes your spelling and grammar as you type, in any text box, on your own free Cloudflare Worker.">
+<meta property="og:url" content="https://nathanrodrigues2111.github.io/lazytype-site/">
+<meta property="og:image" content="https://nathanrodrigues2111.github.io/lazytype-site/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LazyType. Write it lazy. Send it right. A text box with a correction card open.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/style.css">
+<script>document.documentElement.classList.add("js")</script>
+<style>
+:root {
+  --bg: #000; --tile: #0b0b0c; --raise: #161618; --line: #ffffff17; --line-2: #ffffff26;
+  --fg: #f5f5f7; --dim: #a1a1a8; --blue: #006fee; --blue-hi: #4da3ff; --red: #ff453a; --green: #34c759;
+  /* the product's own accent, changed by the swatches; the site's stays --blue */
+  --lt: #006fee; --lt-on: #fff;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --gap: 24px; --pad: 36px;
+  --font: -apple-system, "Segoe UI Variable Display", Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+*, ::before, ::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; overflow-wrap: break-word;
+  font: 400 17px/1.55 var(--font); font-optical-sizing: auto;
+}
+h1, h2, h3, p, dl, dd, ol, figure, fieldset { margin: 0; padding: 0; border: 0; }
+ol { list-style: none; }
+h1, h2 { font-weight: 600; text-wrap: balance; }
+h2 { font-size: clamp(36px, 5vw, 68px); line-height: 1.03; letter-spacing: -.042em; }
+h3 { font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -.015em; }
+p { text-wrap: pretty; }
+img, svg { display: block; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 3px; border-radius: 8px; }
+[hidden], html:not(.js) .js-only { display: none !important; }
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .86em; }
+:not(pre) > code { color: var(--fg); }
+kbd {
+  display: inline-block; font: 500 12px/1 var(--font); color: #c7c7cc; background: #ffffff14; border-radius: 6px;
+  padding: 5px 7px; min-width: 24px; text-align: center;
+}
+.wrap { width: min(1200px, 100% - 64px); margin-inline: auto; }
+.skip { position: fixed; left: 16px; top: -80px; z-index: 20; background: var(--blue); color: #fff; padding: 10px 16px; border-radius: 10px; }
+.skip:focus { top: 14px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.first { padding-top: 120px; }
+.fine { font-size: 14px; line-height: 1.5; color: var(--dim); }
+
+/* nav */
+.nav { position: sticky; top: 0; z-index: 10; background: #000000c7; -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; font-weight: 600; letter-spacing: -.015em; }
+.nav nav { display: flex; gap: 28px; }
+.nav nav a { color: var(--dim); text-decoration: none; font-size: 15px; padding: 10px 0; transition: color .2s; }
+.nav nav a:hover { color: var(--fg); }
+
+/* the first screen: one huge live line. Wrong words hang from one corner until they are fixed */
+.hero { min-height: min(100svh - 64px, 1040px); display: grid; grid-template-rows: 1fr auto; gap: 32px; padding: 28px 0 56px; }
+.live { container-type: inline-size; position: relative; align-self: center; min-width: 0; }
+.line, .live textarea { font: 600 calc(min(15.6cqw, 26svh) * var(--k, 1))/1.12 var(--font); letter-spacing: -.045em; font-kerning: none; font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: normal; }
+.live-in { display: grid; min-height: 2.24em; font-size: min(15.6cqw, 26svh); }
+.line, .live textarea, .live h1 { grid-area: 1 / 1; margin: 0; }
+.live h1 { font-size: min(15.6cqw, 26svh); line-height: 1.12; letter-spacing: -.045em; }
+.js .live h1 { position: absolute; clip-path: inset(50%); font-size: 16px; }
+.line { pointer-events: none; user-select: none; }
+.live textarea { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: transparent; caret-color: var(--blue-hi); resize: none; overflow: hidden; outline: none; }
+.live textarea::selection { background: #006fee80; }
+.live::after { content: ""; position: absolute; left: 0; right: 0; bottom: -18px; height: 1px; background: var(--blue-hi); opacity: 0; transition: opacity .2s; }
+.live:has(textarea:focus-visible)::after { opacity: .8; }
+.t { white-space: nowrap; }
+.w, .c { display: inline-block; position: relative; }
+.w { transform: rotate(var(--a)); transform-origin: 3% 34%; } .w.r { transform-origin: 97% 34%; }
+.w::after { content: ""; position: absolute; left: .02em; right: .06em; bottom: .045em; height: .05em; background: radial-gradient(circle closest-side, var(--red) 88%, transparent) 0 / .092em .05em round; }
+.w.g::after { --red: #4da3ff; }
+.fall { position: absolute; left: 0; top: 0; pointer-events: none; }
+.hero-low { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 24px 48px; }
+.hero-low p { color: var(--dim); max-width: 34em; font-size: 19px; line-height: 1.5; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: 26px; }
+.keys-btn { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 18px; border-radius: 14px; height: 60px; }
+.cap { display: grid; place-items: center; height: 54px; min-width: 54px; padding: 0 17px; border-radius: 13px; background: #232327; box-shadow: inset 0 1px 0 #ffffff2e, 0 6px 0 #111113, 0 6px 0 1px #ffffff1f; transition: transform .09s, box-shadow .09s; }
+.cap.go { color: #fff; background: var(--blue); box-shadow: inset 0 1px 0 #ffffff59, 0 6px 0 #00469a; }
+.do { margin-left: 9px; }
+.keys-btn:active .cap, .cap.down { transform: translateY(5px); box-shadow: inset 0 1px 0 #ffffff2e, 0 1px 0 #111113; }
+
+.link { color: var(--fg); font-weight: 500; font-size: 16px; text-decoration: underline; text-decoration-color: #ffffff4d; text-underline-offset: 5px; padding: 10px 0; }
+.link:hover { text-decoration-color: currentColor; }
+
+/* demo: a mail window with the product on top */
+.stage { position: relative; }
+.win { background: #101012; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line-2), 0 40px 80px -20px #000; overflow: hidden; }
+.win-bar { position: relative; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; background: #19191c; }
+.win-bar i { width: 12px; height: 12px; border-radius: 50%; background: #3f3f44; }
+.win-bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 500; color: var(--dim); }
+.mail { font-size: 15px; padding: 0 32px; }
+.mail div { display: flex; align-items: center; gap: 12px; height: 50px; border-bottom: 1px solid var(--line); }
+.mail dt { color: #8e8e95; width: 60px; }
+.to { font-weight: 500; background: #ffffff14; padding: 5px 11px; border-radius: 8px; }
+.field { display: grid; padding: 28px 32px 12px; min-height: 212px; font-size: 24px; line-height: 1.6; letter-spacing: -.012em; }
+.mirror, .field textarea { grid-area: 1 / 1; font: inherit; letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: break-word; padding: 0; margin: 0; border: 0; min-width: 0; }
+.js .mirror { pointer-events: none; user-select: none; }
+.field textarea { width: 100%; height: 100%; resize: none; overflow: hidden; background: none; color: transparent; caret-color: var(--lt); outline: none; border-radius: 0; }
+.field textarea::selection { background: color-mix(in srgb, var(--lt) 45%, transparent); color: transparent; }
+.win:has(textarea:focus-visible) { box-shadow: inset 0 0 0 1px var(--lt), 0 40px 80px -20px #000; }
+.u { text-decoration: underline dotted 2.5px; text-underline-offset: 5px; text-decoration-skip-ink: none; border-radius: 4px; transition: background .15s; }
+.u.s { text-decoration-color: var(--red); background: #ff3b3024; }
+.u.g { text-decoration-color: #2b8cff; background: #006fee2e; }
+.u.s.on { background: #ff3b3057; } .u.g.on { background: #006fee6b; }
+.fixed { border-radius: 4px; animation: fixed 1.4s ease-out; }
+@keyframes fixed { from { background: #34c75966; } }
+.ghost { color: #85858c; }
+.win-foot { display: flex; align-items: center; gap: 22px; padding: 14px 20px 20px 32px; }
+.fake-send { font-size: 15px; font-weight: 600; background: #2c2c30; color: #e4e4e8; border-radius: 10px; padding: 8px 18px; }
+.fake-tools { display: flex; gap: 18px; }
+.fake-tools svg { width: 20px; fill: none; stroke: #77777e; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.lt-btn { position: relative; margin-left: auto; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; }
+.count { position: absolute; right: 0; top: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d92d22; color: #fff; font: 700 11px/18px var(--font); text-align: center; box-shadow: 0 0 0 2px #101012; }
+.face { display: grid; place-items: center; }
+
+/* product surfaces */
+.pop { background: #000; border-radius: 14px; box-shadow: inset 0 0 0 1px #ffffff2b, 0 18px 50px #000c; font-size: 14px; line-height: 1.4; }
+.stage > .pop { position: absolute; z-index: 3; animation: pop .22s var(--ease); }
+@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(-5px); } }
+.card { width: min(320px, 100% - 24px); padding: 15px 16px 10px; }
+.card .cat { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--dim); }
+.card .cat::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2b8cff; }
+.card .cat.s::before { background: var(--red); }
+.card .swap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 8px; font-size: 15px; color: var(--dim); }
+.chip { background: var(--lt); color: var(--lt-on); font-weight: 600; border-radius: 99px; padding: 5px 14px; transition: filter .2s, transform .15s; }
+.chip:hover { filter: brightness(1.12); } .chip:active { transform: scale(.96); }
+.card .why { font-size: 13px; color: var(--dim); }
+.card .end { display: flex; justify-content: flex-end; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--line-2); }
+.card .end button { font-size: 13px; color: var(--dim); padding: 6px 10px; border-radius: 8px; }
+.card .end button:hover { background: var(--raise); color: var(--fg); }
+.stage .pop :focus-visible { outline-color: var(--lt); }
+.menu { padding: 6px; width: 250px; }
+.stage > .menu { right: 16px; bottom: 72px; transform-origin: 90% 100%; }
+.menu button, .menu .mi { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 6px 10px; border-radius: 9px; text-align: left; }
+.menu kbd { margin-left: auto; font-size: 11.5px; font-weight: 400; color: var(--dim); padding: 4px 6px; }
+.menu button:hover, .menu button:focus, .menu .hot { background: #1c1c1f; }
+.stage .menu button:focus-visible { outline-offset: -2px; border-radius: 9px; }
+.menu svg { width: 14px; height: 14px; fill: none; stroke: var(--dim); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.menu svg.ok { stroke: var(--green); } .menu svg.ai { fill: var(--lt); stroke: none; }
+.menu hr { border: 0; height: 1px; background: var(--line-2); margin: 6px 4px; }
+.menu p { font-size: 12px; font-weight: 600; color: var(--dim); padding: 3px 10px; }
+.menu i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #8e8e93; transition: box-shadow .2s; }
+.menu [aria-checked="true"] i { box-shadow: inset 0 0 0 4.5px var(--lt); }
+.toast { position: absolute; left: 50%; bottom: 24px; z-index: 4; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 12px; background: #2a2a2e; font-size: 14px; transform: translate(-50%, 8px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .3s var(--ease), visibility .2s; }
+.toast.in { opacity: 1; transform: translate(-50%, 0); visibility: visible; }
+.toast button { color: #8cc4ff; font-weight: 600; padding: 4px; }
+
+.dock { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 20px; font-size: 14px; font-weight: 500; }
+.dock > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dock span { color: var(--dim); font-weight: 400; margin-right: 6px; }
+.dock button, .chips button { height: 38px; padding: 0 14px; border-radius: 10px; background: var(--raise); display: inline-flex; align-items: center; gap: 10px; transition: background .2s, color .2s; }
+.dock button:hover, .chips button:hover { background: #242428; }
+.dock kbd { margin-right: -5px; font-size: 11.5px; }
+.note { font-size: 14px; color: var(--dim); margin-top: 20px; max-width: 76ch; }
+
+/* sections */
+.sec { padding-top: 176px; }
+.head { display: grid; grid-template-columns: repeat(12, 1fr); gap: 20px var(--gap); align-items: end; margin-bottom: 56px; }
+.head h2 { grid-column: 1 / 8; }
+.head p { grid-column: 8 / -1; color: var(--dim); padding-bottom: 6px; }
+.head strong { color: var(--fg); font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--gap); }
+.seven { grid-column: span 7; } .five { grid-column: span 5; }
+.tile { background: var(--tile); border-radius: 24px; box-shadow: inset 0 0 0 1px var(--line); padding: var(--pad); min-width: 0; }
+
+.input { background: #18181b; box-shadow: inset 0 0 0 1px var(--line-2); border-radius: 12px; padding: 14px 18px; font-size: 18px; line-height: 1.5; }
+.times { display: grid; grid-template-columns: 1fr 1fr; }
+.time { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-right: var(--pad); }
+.time + .time { padding: 0 0 0 var(--pad); border-left: 1px solid var(--line-2); }
+.time > p { font-weight: 600; margin-bottom: 8px; }
+.time .input { width: 100%; font-size: 20px; padding: 18px 20px; }
+.time small { font-size: 15px; line-height: 1.5; color: var(--dim); margin-top: auto; padding-top: 28px; }
+.phrase kbd { margin-left: 8px; vertical-align: 2px; }
+.mini { display: flex; align-items: center; gap: 9px; background: #000; box-shadow: inset 0 0 0 1px #ffffff2b; border-radius: 12px; padding: 14px 16px; font-size: 17px; color: var(--dim); }
+.mini b { background: var(--lt); color: var(--lt-on); font-weight: 600; border-radius: 99px; padding: 4px 13px; }
+
+.seg { display: flex; background: #1b1b1e; border-radius: 12px; padding: 4px; position: relative; }
+.seg legend { padding: 0; }
+.seg label { flex: 1 1 auto; position: relative; cursor: pointer; }
+.seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; width: 100%; height: 100%; }
+.seg span { display: grid; place-items: center; min-height: 36px; padding: 0 10px; border-radius: 9px; font-size: 14px; font-weight: 500; color: var(--dim); white-space: nowrap; transition: background .2s, color .2s; }
+.seg input:checked + span { background: #3a3a3f; color: var(--fg); }
+.seg input:focus-visible + span { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
+.seg:has(legend) { margin-top: 44px; }
+.seg legend { position: absolute; top: -44px; left: 0; font-weight: 600; }
+
+.store { display: flex; flex-direction: column; }
+.route { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 32px 12px 28px; }
+.node { display: grid; justify-items: center; gap: 10px; font-size: 14px; font-weight: 500; width: 96px; transition: opacity .3s; }
+.node svg, .p-icon svg { width: 56px; padding: 12px; border-radius: 15px; background: #1b1b1e; fill: none; stroke: var(--fg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wire { height: 2px; margin-bottom: 30px; background: linear-gradient(90deg, var(--lt) 50%, transparent 0) 0 / 10px 2px; transition: opacity .3s; }
+.say { display: none; font-size: 16px; min-height: 5.6em; }
+.store .fine { margin-top: auto; }
+.store:not(:has(#learn-local:checked, #learn-off:checked)) .both, .store:has(#learn-local:checked) .local, .store:has(#learn-off:checked) .off { display: block; }
+.store:has(#learn-local:checked, #learn-off:checked) :is(.far, .wire), .store:has(#learn-off:checked) .on { opacity: .22; }
+
+/* the face */
+.look { display: grid; grid-template-columns: 5fr 7fr; padding: 0; overflow: hidden; }
+.look-face { grid-row: span 2; display: grid; place-items: center; border-right: 1px solid var(--line); min-height: 440px; padding: 24px; }
+.big-face { border-radius: 50px; }
+.big-face:focus-visible { border-radius: 50px; }
+.look-copy { padding: 56px 56px 44px; }
+.look-copy > p { color: var(--dim); margin: 20px 0 28px; max-width: 52ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; font-weight: 500; }
+.chips [aria-pressed="true"] { background: var(--fg); color: #000; }
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 24px; font-size: 14px; color: var(--dim); }
+.swatches div { display: flex; gap: 6px; margin-left: -4px; }
+.swatches button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
+.swatches button::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--c); }
+.swatches [aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--fg); }
+.swatches button:focus-visible { border-radius: 50%; }
+.look-modes { border-top: 1px solid var(--line); padding: 32px 56px 40px; }
+.look-modes .seg { max-width: 420px; }
+.modes { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0 14px; font-size: 16px; min-height: 58px; }
+.modes .face { flex: none; transition: opacity .25s; }
+.look-modes:has(#icon-faint:checked) .face { opacity: .3; }
+.look-modes:has(#icon-hide:checked) .face { opacity: 0; }
+
+/* platforms */
+.desk, .droid { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.desk-art, .droid-art { height: 380px; position: relative; overflow: hidden; border-bottom: 1px solid var(--line); background: #070708; }
+figcaption { padding: 28px var(--pad) 34px; }
+figcaption p { color: var(--dim); margin-top: 8px; font-size: 16px; }
+.desk .win { position: absolute; left: 56px; right: 56px; top: 48px; height: 400px; }
+.note-body { display: grid; justify-items: start; gap: 14px; padding: 30px 32px; font-size: 20px; }
+.note-body b { font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
+.sel { background: #0a5cc0; }
+.dim { color: var(--dim); }
+.desk .menu { position: absolute; left: 46%; top: 214px; width: 236px; }
+.clip { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; padding: 6px 0 2px; }
+.phone { position: absolute; left: 50%; top: 44px; width: 296px; height: 420px; transform: translateX(-50%); background: #111114; border-radius: 40px 40px 0 0; box-shadow: inset 0 0 0 1px #ffffff40, 0 0 0 7px #000, 0 0 0 8px #ffffff2b; padding: 40px 12px 0; font-size: 15px; display: flex; flex-direction: column; }
+.msg { align-self: flex-start; background: #2a2a2e; padding: 9px 14px; border-radius: 18px 18px 18px 5px; margin-left: 4px; }
+.compose b { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #000; box-shadow: inset 0 0 0 2px var(--blue); color: var(--blue-hi); font-weight: 700; }
+.compose { display: flex; align-items: center; justify-content: space-between; margin: 24px 0 12px; background: #212125; border-radius: 24px; padding: 5px 6px 5px 16px; min-height: 48px; }
+.keys { margin: 0 -11px; padding: 0 6px; background: #1a1a1d; flex: 1; }
+.strip { display: grid; grid-template-columns: 44px 1fr 1fr 1fr; align-items: center; text-align: center; height: 44px; font-size: 14px; }
+.strip b { display: grid; place-items: center; } .strip svg { width: 32px; padding: 6px; border-radius: 9px; background: var(--lt); fill: none; stroke: var(--lt-on); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.keys p { display: flex; justify-content: center; gap: 4px; margin-bottom: 7px; }
+.keys p span { width: 24px; height: 36px; border-radius: 6px; background: #333338; display: grid; place-items: center; font-size: 16px; }
+.plats { width: 100%; border-collapse: collapse; margin-top: 72px; font-size: 16px; text-align: left; }
+.plats caption { text-align: left; font-size: 20px; font-weight: 600; letter-spacing: -.015em; margin-bottom: 14px; }
+.plats thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.plats :is(td, tbody th) { border-top: 1px solid var(--line-2); padding: 19px 24px 19px 0; font-weight: 400; vertical-align: top; }
+.plats tbody th { font-weight: 600; width: 26%; } .plats td { color: var(--dim); } .plats td:last-child { padding-right: 0; width: 30%; }
+.st::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 10px; box-shadow: inset 0 0 0 1.5px #a1a1a8; }
+.st.ok { color: var(--fg); } .st.ok::before { background: var(--green); box-shadow: none; }
+
+/* privacy */
+.privacy h2 { font-size: clamp(40px, 7.2vw, 100px); line-height: 1; letter-spacing: -.05em; }
+.privacy .big { font-size: clamp(20px, 2.1vw, 27px); line-height: 1.42; letter-spacing: -.018em; color: var(--dim); max-width: 34em; margin-top: 32px; }
+.path { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); margin-top: 72px; }
+.path li { position: relative; }
+.path li:not(:last-child)::after { content: ""; position: absolute; top: 31px; left: 80px; right: 0; height: 2px; background: linear-gradient(90deg, #56565c 50%, transparent 0) 0 / 10px 2px; }
+.p-icon svg { width: 64px; padding: 15px; border-radius: 17px; }
+.path li:nth-child(2) svg { background: var(--blue); }
+.path h3 { margin: 24px 0 6px; } .path p { color: var(--dim); font-size: 16px; max-width: 30ch; }
+.quota { display: flex; align-items: center; gap: 32px; margin-top: 72px; padding-top: 32px; border-top: 1px solid var(--line-2); }
+.quota b { font-size: 48px; font-weight: 600; letter-spacing: -.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+.quota span { color: var(--dim); max-width: 58ch; }
+
+/* setup */
+.setup { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--gap); align-items: start; }
+.steps { grid-column: 1 / 8; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding: 0 24px 44px 64px; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: -3px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px #ffffff40; font-size: 15px; font-weight: 600; }
+.steps li:not(:last-child)::after { content: ""; position: absolute; left: 16px; top: 41px; bottom: 13px; width: 1.5px; background: var(--line-2); }
+.steps p { color: var(--dim); margin-top: 8px; max-width: 54ch; }
+pre { margin: 18px 0 0; padding: 18px 20px; background: #101012; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); overflow-x: auto; line-height: 1.75; font-size: 14.5px; }
+.short { grid-column: 8 / -1; }
+.short dl { margin: 14px 0 18px; font-size: 16px; }
+.short dl div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.short dt { color: var(--dim); } .short dd { white-space: nowrap; }
+
+.foot { margin-top: 144px; border-top: 1px solid var(--line); padding: 32px 0 40px; font-size: 14px; color: var(--dim); }
+.foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+
+@media (pointer: coarse) { .fine-only, .do { display: none; } }
+@media not (pointer: coarse) { .touch-only { display: none; } }
+/* native scroll-driven, where supported: the route to your Worker draws itself */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .path li:not(:last-child)::after { animation: route linear both; animation-timeline: view(); animation-range: entry 60% cover 45%; }
+    @keyframes route { from { clip-path: inset(0 100% 100% 0); } to { clip-path: inset(0); } }
+  }
+}
+@media (min-width: 1700px) { .wrap { width: 1360px; } }
+@media (max-width: 1080px) {
+  .seven, .five, .steps, .short { grid-column: 1 / -1; }
+  .head h2, .head p { grid-column: 1 / -1; } .head p { max-width: 60ch; }
+  .sec { padding-top: 136px; }
+  .look { grid-template-columns: 1fr; } .look-face { border-right: 0; border-bottom: 1px solid var(--line); min-height: 360px; grid-row: auto; }
+  .say { min-height: 0; margin-bottom: 20px; }
+}
+@media (max-width: 640px) {
+  :root { --pad: 22px; --gap: 16px; }
+  .wrap { width: calc(100% - 40px); }
+  body { font-size: 16px; }
+  .nav nav { gap: 18px; } .nav nav a { font-size: 14px; } .nav nav a:nth-child(-n + 2) { display: none; }
+  .hero { padding: 12px 0 32px; gap: 24px; }
+  .live-in, .live h1 { font-size: min(27cqw, 14svh); } .live-in { min-height: 4.48em; } .line, .live textarea { font-size: calc(min(27cqw, 14svh) * var(--k, 1)); }
+  .hero-low { gap: 20px 12px; } .hero-low > div { display: contents; } .hero-low p { grid-column: 1 / -1; font-size: 17px; } .face.hero-face { --s: 80px; } .hero-low { column-gap: 24px; } .actions { margin: 0; align-self: center; gap: 18px 16px; } .actions .link { font-size: 15px; } .cap { padding: 0 14px; font-size: 17px; }
+  .sec { padding-top: 112px; } .head { margin-bottom: 36px; }
+  .mail { padding: 0 20px; } .field { padding: 20px 20px 8px; font-size: 19px; min-height: 250px; } .win-foot { padding: 10px 12px 14px 20px; }
+  .stage > .menu { right: 10px; bottom: 64px; }
+  .dock > div { width: 100%; } .dock span { width: 100%; margin-top: 6px; } .dock kbd { display: none; } .dock button, .chips button { height: 42px; }
+  .times { grid-template-columns: 1fr; gap: 32px; } .time { padding: 0; } .time + .time { padding: 32px 0 0; border-left: 0; border-top: 1px solid var(--line-2); } .time small { padding-top: 6px; }
+  .seg span { padding: 0 6px; font-size: 13px; min-height: 40px; }
+  .look-copy, .look-modes { padding: 32px var(--pad); } .look-face { min-height: 320px; }
+  .desk .win { left: 20px; right: -60px; top: 32px; } .note-body { padding: 24px 22px; font-size: 17px; } .desk .menu { left: 70px; top: 190px; } .desk-art { height: 340px; }
+  .plats tr { display: block; border-top: 1px solid var(--line-2); padding: 16px 0; } .plats :is(td, tbody th), .plats td:last-child { display: block; width: auto; border: 0; padding: 2px 0; }
+  .path { grid-template-columns: 1fr; gap: 28px; margin-top: 48px; } .path li { padding-left: 84px; } .p-icon { position: absolute; left: 0; top: 0; } .path h3 { margin-top: 2px; }
+  .path li:not(:last-child)::after { top: 72px; bottom: -20px; left: 31px; right: auto; width: 2px; height: auto; background: linear-gradient(#56565c 50%, transparent 0) 0 / 2px 10px; }
+  .quota { flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 48px; }
+  .steps li { padding: 0 0 36px 52px; }
+  .foot { margin-top: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}
+.face svg { width: 100%; height: 100%; overflow: visible; }
+.hero-face { --s: 220px; }
+.face { width: var(--s, 32px); height: var(--s, 32px); }
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lf-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#323438"/><stop offset=".5" stop-color="#17181b"/><stop offset="1" stop-color="#0b0c0e"/></linearGradient><filter id="lf-g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="c"/><feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g id="lt-face"><rect x="8" y="8" width="240" height="240" rx="64" fill="url(#lf-a)"/><rect x="10" y="10" width="236" height="236" rx="62" fill="none" stroke="#006FEE" stroke-opacity=".7" stroke-width="5"/><g fill="#4DA3FF" filter="url(#lf-g)"><rect x="66" y="96" width="38" height="64" rx="19"/><rect x="152" y="96" width="38" height="64" rx="19"/></g></g></defs></svg>
+
 <header class="nav">
-  <div class="wrap nav-in">
-    <a class="brand" href="./" aria-label="LazyType home"><img src="assets/logo-512.png" alt="" width="28" height="28"><span>LazyType</span></a>
-    <nav aria-label="Sections">
-      <a href="#features">Features</a>
-      <a href="#how">How it works</a>
+  <div class="wrap">
+    <a class="brand" href="./"><svg width="28" height="28" viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg>LazyType</a>
+    <nav aria-label="Main">
+      <a href="#learning">Learning</a>
       <a href="#platforms">Platforms</a>
-      <a href="#start" class="btn btn-sm">Get started</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#setup">Setup</a>
     </nav>
   </div>
 </header>
 
 <main id="main">
-  <section class="hero wrap">
-<div class="hero-face reveal" id="hero-face" role="img" aria-label="The LazyType face: a dark tile with two glowing lime eyes that change with the mood">
-      <svg viewBox="0 0 256 256" aria-hidden="true"><defs>
-        <linearGradient id="hf-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1d21"/><stop offset="1" stop-color="#08090a"/></linearGradient>
-        <linearGradient id="hf-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-        <filter id="hf-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-        <rect x="8" y="8" width="240" height="240" rx="64" fill="url(#hf-bg)"/><rect x="22" y="16" width="212" height="96" rx="48" fill="url(#hf-sheen)"/>
-        <rect x="10" y="10" width="236" height="236" rx="62" fill="none" stroke="#C6FF3D" stroke-opacity=".55" stroke-width="5"/>
-        <g class="eyes" id="hf-eyes" filter="url(#hf-glow)" fill="#C6FF3D"><rect x="66" y="96" width="38" height="64" rx="19"/><rect x="152" y="96" width="38" height="64" rx="19"/></g></svg>
-      <span class="hero-mood" id="hf-mood">Idle</span>
-    </div>
-    <p class="eyebrow reveal">Free. Personal. Yours.</p>
-    <h1 class="reveal">Write it lazy.<br><span class="grad">Send it right.</span></h1>
-    <p class="lead reveal">LazyType underlines spelling and grammar mistakes as you type in any text box, fixes them in one keystroke and rewrites text in the tone you pick. All the AI runs on your own free Cloudflare Worker.</p>
-    <div class="cta reveal">
-      <a class="btn" href="#start">Get started</a>
-      <a class="btn btn-ghost" href="#how">How it works</a>
-    </div>
-
-    <div class="demo reveal" id="demo" role="img" aria-label="Animated demo. Before: 'i has went to the store but their were no milk'. After pressing Alt+G: 'I had gone to the store but there was no milk.' A gray next word suggestion then appears.">
-      <div class="demo-bar" aria-hidden="true"><i></i><i></i><i></i><span>New message</span></div>
-      <p class="demo-text" id="demo-text" aria-hidden="true"><span class="w" data-fix="I">i</span> <span class="w" data-fix="had">has</span> <span class="w" data-fix="gone">went</span> to the store but <span class="w" data-fix="there">their</span> <span class="w" data-fix="was">were</span> no <span class="w" data-fix="milk.">milk</span><span class="caret"></span><span class="ghost"> So I came home.</span></p>
-      <div class="demo-foot" aria-hidden="true">
-        <span class="count" id="count">6</span>
-        <span class="pill" id="pill"><kbd>Alt</kbd><kbd>G</kbd> Fix all issues</span>
+  <section class="hero wrap" aria-label="Try it">
+    <div class="live" id="live">
+      <div class="live-in">
+        <h1>Write it lazy.<br>Send it right.</h1>
+        <div class="line js-only" id="line" aria-hidden="true"><span class="t"><span class="w" style="--a:7deg">Wriet</span></span> <span class="t">it</span> <span class="t"><span class="w r" style="--a:-7deg">lazzy</span>.</span>
+<span class="t"><span class="w r" style="--a:-8deg">Sned</span></span> <span class="t">it</span> <span class="t"><span class="w" style="--a:8deg">rihgt</span>.</span></div>
+        <textarea id="line-text" class="js-only" aria-label="Type anything, with mistakes" aria-describedby="line-help" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="90" data-gramm="false" rows="1">Wriet it lazzy.
+Sned it rihgt.</textarea>
       </div>
+      <p class="sr-only" id="line-status" role="status"></p>
     </div>
-  </section>
-
-  <section id="features" class="wrap sec">
-    <h2 class="reveal">Everything a writing helper should do. Nothing it should not.</h2>
-    <div class="grid feats">
-      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17c2-3 4 3 6 0s4 3 6 0 4 3 6 0"/></svg></div><h3>Live underlines</h3><p>Spelling and grammar mistakes get a dotted underline as you type, in any text box on any site.</p></article>
-      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/></svg></div><h3>Fixes on hover</h3><p>Hover an underline to see the suggestion. One click applies it, or ignore it.</p></article>
-      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></div><h3>Fix everything at once</h3><p>Press <kbd>Alt</kbd> <kbd>G</kbd> and every issue in the field is fixed. <kbd>Ctrl</kbd> <kbd>Z</kbd> undoes it.</p></article>
-      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg></div><h3>Rewrite in a tone</h3><p>Standard, Professional, Friendly, Casual or Shorter. Pick one and rewrite with <kbd>Alt</kbd> <kbd>R</kbd>.</p></article>
-      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h9M16 8l4 4-4 4"/></svg></div><h3>Next word suggestions</h3><p>Gray text appears after the cursor with the likely next words. <kbd>Tab</kbd> accepts.</p></article>
-      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M9.5 10v3M14.5 10v3"/></svg></div><h3>A face that reacts</h3><p>The little face in the corner of your text box is sleepy while you type, thinks while it checks, smiles when all is good and frowns at mistakes.</p></article>
-      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg></div><h3>Google Docs too</h3><p>Select text in a Google Doc and press <kbd>Alt</kbd> <kbd>G</kbd> or <kbd>Alt</kbd> <kbd>R</kbd>. It is fixed in place, and your clipboard is never touched.</p></article>
-      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Fast</h3><p>Every sentence is checked on its own, in parallel, and remembered. Underlines show about a second after you stop typing.</p></article>
-      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></div><h3>Cut, copy, paste</h3><p>Select text and the menu also cuts, copies and pastes. Everything works with the keyboard: arrows, Enter and Esc.</p></article>
-    </div>
-
-    <div class="shots">
-      <figure class="shot shot-wide reveal"><img src="assets/screens/face-grumpy.png" alt="A chat box with 12 mistakes highlighted in red and blue and the face frowning with a red 12" width="1400" height="260" loading="lazy"><figcaption>Mistakes get a soft highlight and the face keeps count.</figcaption></figure>
-      <figure class="shot shot-wide reveal"><img src="assets/screens/face-happy.png" alt="The same box after Fix all, the face smiling" width="1400" height="260" loading="lazy"><figcaption>One Alt+G later: fixed, and the face is happy.</figcaption></figure>
-      <figure class="shot shot-wide reveal"><img src="assets/screens/menu.png" alt="LazyType menu over a chat box: Fix all issues, Rewrite, Next issue, tone choices and Turn off on this site, with a red counter showing 4 issues" width="1490" height="820" loading="lazy"><figcaption>The menu, opened from the issue counter. Works in rich editors like WhatsApp Web and Gmail.</figcaption></figure>
-      <div class="shot-col">
-        <figure class="shot reveal"><img src="assets/screens/hover.png" alt="Hover card suggesting He instead of me, with an Ignore button" width="600" height="178" loading="lazy"><figcaption>Hover an underline for the fix.</figcaption></figure>
-        <figure class="shot reveal"><img src="assets/screens/tones.png" alt="Selection menu with Professional tone picked" width="588" height="330" loading="lazy"><figcaption>Select text, then arrow keys and Enter.</figcaption></figure>
-        <figure class="shot reveal"><img src="assets/screens/rewritten.png" alt="A rewritten sentence with a toast saying Rewritten. Ctrl+Z to undo" width="590" height="100" loading="lazy"><figcaption>Every change can be undone.</figcaption></figure>
-      </div>
-      <figure class="shot reveal"><img src="assets/screens/options.png" alt="LazyType settings page in AMOLED theme with toggles, appearance choice and shortcuts" width="560" height="880" loading="lazy"><figcaption>Settings in the AMOLED theme.</figcaption></figure>
-    </div>
-  </section>
-
-  <section id="how" class="wrap sec">
-    <h2 class="reveal">How it works</h2>
-    <p class="sub reveal">Three steps. No third party in the middle.</p>
-    <ol class="flow">
-      <li class="card reveal"><span class="step">1</span><h3>Your text</h3><p>You type in any text box. LazyType notices a pause and takes the sentence you are writing. Password fields are never read.</p></li>
-      <li class="card reveal"><span class="step">2</span><h3>Your Worker</h3><p>The text goes to a Cloudflare Worker that you deploy on your own account. It runs Workers AI on the free tier and checks your secret token.</p></li>
-      <li class="card reveal"><span class="step">3</span><h3>The fix</h3><p>A shared Rust core, compiled to WebAssembly, compares the answer with your text and turns the differences into underlines and suggestions.</p></li>
-    </ol>
-  </section>
-
-  <section id="platforms" class="wrap sec">
-    <h2 class="reveal">Platforms</h2>
-    <div class="grid plats">
-      <article class="card reveal"><span class="tag ok">Ready</span><h3>Chrome extension</h3><p>Chrome, Edge and Brave on Windows, macOS and Linux. Live underlines, hover cards, the menu, shortcuts, next words and Google Docs. Updates itself when loaded unpacked.</p></article>
-      <article class="card reveal"><span class="tag wip">Beta</span><h3>Desktop app</h3><p>Rust, for Windows, macOS and Linux. Select text in any app, press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> and the same menu opens at your cursor. Linux also has an IBus as-you-type engine.</p></article>
-      <article class="card reveal"><span class="tag wip">Beta</span><h3>Android</h3><p>A floating bubble next to any text field, in any app. Fix, Rewrite in a tone, Cut, Copy, Paste and Undo. You keep your normal keyboard.</p></article>
-      <article class="card reveal"><span class="tag no">Not planned</span><h3>iOS</h3><p>Not possible without a Mac to build on.</p></article>
-    </div>
-  </section>
-
-  <section id="shortcuts" class="wrap sec">
-    <h2 class="reveal">Shortcuts</h2>
-    <p class="sub reveal">Defaults for the extension. Change any of them in Settings.</p>
-    <div class="card table reveal">
-      <table>
-        <caption class="sr-only">Keyboard shortcuts</caption>
-        <thead><tr><th scope="col">Action</th><th scope="col">Keys</th></tr></thead>
-        <tbody>
-          <tr><td>Fix all issues</td><td><kbd>Alt</kbd> <kbd>G</kbd></td></tr>
-          <tr><td>Rewrite in the chosen tone</td><td><kbd>Alt</kbd> <kbd>R</kbd></td></tr>
-          <tr><td>Next issue</td><td><kbd>Alt</kbd> <kbd>N</kbd></td></tr>
-          <tr><td>Previous issue</td><td><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>N</kbd></td></tr>
-          <tr><td>Open the menu</td><td><kbd>Alt</kbd> <kbd>M</kbd></td></tr>
-          <tr><td>Accept the next word</td><td><kbd>Tab</kbd></td></tr>
-          <tr><td>Selection menu</td><td><kbd>Ctrl</kbd> <kbd>A</kbd>, then arrow keys and <kbd>Enter</kbd></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section id="privacy" class="wrap sec">
-    <div class="card privacy reveal">
-      <div class="ico big" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+    <div class="hero-low">
       <div>
-        <h2>Your text goes to your Worker. Nowhere else.</h2>
-        <p>There is no LazyType server, no account, no paid API and no OpenAI or Google key. The only place your text is sent is the Cloudflare Worker you deploy yourself, protected by a token only you know.</p>
-        <p class="muted">Workers AI's free tier gives about 10,000 neurons a day, which is roughly thousands of checks. If you run out, you see an error and your text is never changed.</p>
+        <p>LazyType catches spelling and grammar mistakes in any text box and fixes them all with one key. It runs on your own Cloudflare Worker, for free. <span class="js-only" id="line-help">This headline is a text box too.</span></p>
+        <div class="actions">
+          <button type="button" class="keys-btn js-only" id="line-fix" aria-label="Fix every mistake, Alt G"><span class="cap fine-only" id="cap-alt">Alt</span><span class="cap go" id="cap-g"><span class="fine-only">G</span></span><span class="do" id="fix-do">Fix it</span></button>
+          <a class="link" href="#setup">How to get it</a>
+        </div>
+      </div>
+      <span class="face hero-face" data-face="220"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></span>
+    </div>
+  </section>
+
+  <section class="wrap sec first" aria-labelledby="h-demo">
+    <header class="head">
+      <h2 id="h-demo">Now a real message.</h2>
+      <p class="fine-only">Point at a mark for the fix, change the tone, or keep typing and take the next words with <kbd>Tab</kbd>.</p>
+      <p class="touch-only">Tap a mark for the fix, change the tone, or keep typing and tap the gray words to take them.</p>
+    </header>
+    <div class="demo" id="demo">
+      <div class="stage" id="stage">
+        <div class="win">
+          <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i><span>New message</span></div>
+          <dl class="mail" aria-hidden="true"><div><dt>To</dt><dd><b class="to">Sam Carter</b></dd></div><div><dt>Subject</dt><dd>Numbers in the report</dd></div></dl>
+          <div class="field">
+            <div class="mirror" id="mirror">Hey Sam, <span class="u g">i has went</span> through the report and <span class="u g">their is</span> two numbers that <span class="u s">dont</span> match. Can you check the file I <span class="u s">recieved</span> and tell me if <span class="u g">its</span> right before <span class="u s">tommorow</span>?</div>
+            <textarea id="demo-text" class="js-only" aria-label="Demo message. Type mistakes here and LazyType marks them" aria-describedby="demo-note" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="600" data-gramm="false" rows="1"></textarea>
+          </div>
+          <div class="win-foot">
+            <span class="fake-send" aria-hidden="true">Send</span>
+            <span class="fake-tools" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 16 9 4h2l5 12M6 12h8"/></svg><svg viewBox="0 0 20 20"><path d="M13.5 6.5 8 12a1.8 1.8 0 0 0 2.6 2.6l5.6-5.7a3.4 3.4 0 0 0-4.9-4.8L5.4 10a5 5 0 0 0 7 7l4-4"/></svg><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2.5"/><path d="m4 14 4-4 3 3 2-2 3.5 3.5"/></svg></span>
+            <button type="button" class="lt-btn" id="lt-btn" aria-haspopup="menu" aria-expanded="false" aria-label="LazyType menu"><span class="face" data-face="32" style="--s:32px"><svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></span><span class="count" id="count">6</span></button>
+          </div>
+        </div>
+        <div class="pop card" id="card" role="dialog" aria-label="Suggestion" hidden></div>
+        <div class="pop menu" id="menu" role="menu" aria-label="LazyType" hidden>
+          <button type="button" role="menuitem" data-do="fix"><svg class="ok" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6"/><path d="M4.3 7.2l1.8 1.8 3.6-4"/></svg>Fix all issues<kbd>Alt G</kbd></button>
+          <button type="button" role="menuitem" data-do="rewrite"><svg class="ai" viewBox="0 0 12 12"><path d="M6 0l1.4 3.6L11 5 7.4 6.4 6 10 4.6 6.4 1 5l3.6-1.4z"/><circle cx="10.5" cy="10.5" r="1.2"/></svg>Rewrite<kbd>Alt R</kbd></button>
+          <button type="button" role="menuitem" data-do="next"><svg viewBox="0 0 14 14"><path d="M7 2v9M3.5 7.5 7 11l3.5-3.5"/></svg>Next issue<kbd>Alt N</kbd></button>
+          <hr>
+          <p id="menu-tone">Rewrite as</p>
+          <div role="group" aria-labelledby="menu-tone">
+            <button type="button" role="menuitemradio" data-tone="standard" aria-checked="true"><i></i>Standard</button>
+            <button type="button" role="menuitemradio" data-tone="professional" aria-checked="false"><i></i>Professional</button>
+            <button type="button" role="menuitemradio" data-tone="friendly" aria-checked="false"><i></i>Friendly</button>
+            <button type="button" role="menuitemradio" data-tone="casual" aria-checked="false"><i></i>Casual</button>
+            <button type="button" role="menuitemradio" data-tone="shorter" aria-checked="false"><i></i>Shorter</button>
+          </div>
+        </div>
+        <div class="toast" id="toast"><span role="status" id="toast-text"></span><button type="button" id="undo" hidden>Undo</button></div>
+      </div>
+
+      <div class="dock js-only" role="group" aria-label="Demo controls">
+        <div class="dock-main">
+          <button type="button" data-do="fix">Fix all<kbd>Alt G</kbd></button>
+          <button type="button" data-do="next">Next issue<kbd>Alt N</kbd></button>
+          <button type="button" data-do="reset">Start over</button>
+        </div>
+        <div class="dock-tones" role="group" aria-label="Rewrite as">
+          <span aria-hidden="true">Rewrite as</span>
+          <button type="button" data-rewrite="standard">Standard</button><button type="button" data-rewrite="professional">Professional</button><button type="button" data-rewrite="friendly">Friendly</button><button type="button" data-rewrite="casual">Casual</button><button type="button" data-rewrite="shorter">Shorter</button>
+        </div>
+      </div>
+      <p class="note" id="demo-note">A local demo with a short word list and ready-made rewrites. Nothing you type here leaves this page. The real LazyType asks an AI model on your Worker.</p>
+    </div>
+  </section>
+
+  <section class="wrap sec" id="learning" aria-labelledby="h-learn">
+    <header class="head">
+      <h2 id="h-learn">Fix it once.<br>It remembers.</h2>
+      <p>LazyType learns the typos you make, the words you want left alone and the phrases you use often. A typo it knows is underlined straight away, with no trip to the network.</p>
+    </header>
+    <div class="grid">
+      <figure class="tile seven times">
+        <div class="time">
+          <p>The first time</p>
+          <div class="input">Did you <span class="u s">recieve</span> it?</div>
+          <div class="mini"><s>recieve</s><span aria-hidden="true">&#8594;</span><b>receive</b></div>
+          <small>Your Worker checks the sentence. You accept the fix.</small>
+        </div>
+        <div class="time">
+          <p>Every time after</p>
+          <div class="input">I will <span class="u s">recieve</span> it on Friday.</div>
+          <div class="input phrase">Thanks for <span class="ghost">your help with this.</span><kbd>Tab</kbd></div>
+          <small>Known typos are marked instantly, and your own phrases come up as the next words.</small>
+        </div>
+      </figure>
+      <div class="tile five store">
+        <fieldset class="seg">
+          <legend>Where it is kept</legend>
+          <label><input type="radio" name="learn" id="learn-both" checked><span>Device and account</span></label>
+          <label><input type="radio" name="learn" id="learn-local"><span>This device</span></label>
+          <label><input type="radio" name="learn" id="learn-off"><span>Off</span></label>
+        </fieldset>
+        <div class="route" aria-hidden="true">
+          <div class="node on"><svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="16" rx="3"/><path d="M2 26h28"/></svg>This device</div>
+          <div class="wire"></div>
+          <div class="node far"><svg viewBox="0 0 32 32"><path d="M9.5 24a6 6 0 0 1-.6-12 8 8 0 0 1 15.3 2A5 5 0 0 1 23.5 24z"/></svg>Your Worker</div>
+        </div>
+        <p class="say both">Kept here and on your own Worker, so your other browsers know it too. The account is your Worker. There is no sign-up.</p>
+        <p class="say local">Kept in this browser only. Nothing you teach it is copied to your Worker.</p>
+        <p class="say off">Nothing is learned and nothing new is stored.</p>
+        <p class="fine">Forget one word or everything, whenever you like.</p>
       </div>
     </div>
   </section>
 
-  <section id="start" class="wrap sec">
-    <h2 class="reveal">Get started</h2>
-    <p class="sub reveal">About ten minutes, with a free Cloudflare account and Node.js.</p>
-    <ol class="steps">
-      <li class="card reveal"><span class="step">1</span><div><h3>Deploy your Worker</h3>
-<pre><code>cd worker
-npx wrangler deploy
-npx wrangler secret put LG_TOKEN</code></pre>
-        <p>Pick any long random string as the token. Note the <code>workers.dev</code> URL that deploy prints.</p></div></li>
-      <li class="card reveal"><span class="step">2</span><div><h3>Load the extension</h3>
-        <p>Open <code>chrome://extensions</code>, turn on Developer mode, click Load unpacked and pick the <code>chrome/</code> folder.</p>
-        <p>Then open LazyType's settings, expand Advanced and paste your Worker URL and token.</p></div></li>
-      <li class="card reveal"><span class="step">3</span><div><h3>Desktop (optional, beta)</h3>
-<pre><code>mkdir -p ~/.config/lazytype
-echo 'YOUR_TOKEN' &gt; ~/.config/lazytype/token
-export LAZYTYPE_AI_URL=https://YOUR-WORKER.workers.dev/fix
-lazytype                       # runs in the background
-lazytype --install-autostart   # start at login</code></pre>
-        <p>Select text in any app and press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> (<kbd>Cmd</kbd> <kbd>Option</kbd> <kbd>G</kbd> on macOS) for the menu: fix, rewrite in a tone, cut, copy or paste.</p></div></li>
+  <section class="wrap sec" aria-labelledby="h-face">
+    <div class="tile look">
+      <div class="look-face">
+        <button type="button" class="big-face" id="big-face" aria-label="Poke the LazyType face"><span class="face" data-face="200" style="--s:200px"><svg width="240" height="240" viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></span></button>
+      </div>
+      <div class="look-copy">
+        <h2 id="h-face">One look tells you.</h2>
+        <p>The face sits in the corner of your text box. It rests while you type, thinks while it checks, smiles when the text is clean and frowns when it is not.</p>
+        <div class="face-ctl" id="face-ctl" hidden>
+          <div class="chips" role="group" aria-label="Mood">
+            <button type="button" data-mood="sleepy" aria-pressed="false">You are typing</button><button type="button" data-mood="thinking" aria-pressed="false">Checking</button><button type="button" data-mood="happy" aria-pressed="false">All good</button><button type="button" data-mood="worried" aria-pressed="false">A few mistakes</button><button type="button" data-mood="grumpy" aria-pressed="false">A lot of mistakes</button>
+          </div>
+          <div class="swatches"><span id="sw-label">Accent color</span><div role="group" aria-labelledby="sw-label" id="swatches"></div></div>
+        </div>
+      </div>
+      <div class="look-modes">
+        <fieldset class="seg">
+          <legend>Too much? Turn it down.</legend>
+          <label><input type="radio" name="icon" id="icon-show" checked><span>Show</span></label>
+          <label><input type="radio" name="icon" id="icon-faint"><span>See-through</span></label>
+          <label><input type="radio" name="icon" id="icon-hide"><span>Hide</span></label>
+        </fieldset>
+        <div class="input modes" aria-hidden="true"><span>Running ten minutes late, start without me.</span><span class="face" data-face="30" style="--s:30px"><svg width="30" height="30" viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></span></div>
+        <p class="fine">It keeps clear of your text. Shortcuts and underlines work even when it is hidden.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap sec" id="platforms" aria-labelledby="h-plat">
+    <header class="head">
+      <h2 id="h-plat">Every app,<br>not only the browser.</h2>
+      <p>The browser extension marks mistakes as you type. On the desktop, select text anywhere and press a hotkey. On Android, tap a bubble or use the keyboard.</p>
+    </header>
+    <div class="grid">
+      <figure class="tile seven desk">
+        <div class="desk-art" role="img" aria-label="A desktop notes app with a sentence selected and the LazyType menu open at the pointer">
+          <div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Notes</span></div>
+            <div class="note-body"><b>Friday</b><span class="sel">me and Priya is meeting the printer at 4</span><span class="dim">Bring the samples</span></div></div>
+          <div class="pop menu">
+            <div class="clip"><span>Cut</span><span>Copy</span><span>Paste</span></div><hr>
+            <span class="mi hot"><svg class="ok" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6"/><path d="M4.3 7.2l1.8 1.8 3.6-4"/></svg>Fix all issues</span>
+            <span class="mi"><svg class="ai" viewBox="0 0 12 12"><path d="M6 0l1.4 3.6L11 5 7.4 6.4 6 10 4.6 6.4 1 5l3.6-1.4z"/><circle cx="10.5" cy="10.5" r="1.2"/></svg>Rewrite</span>
+          </div>
+        </div>
+        <figcaption><h3>Desktop</h3><p><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> opens the menu at your pointer. The fix replaces the selection, and your clipboard comes back a moment later.</p></figcaption>
+      </figure>
+      <figure class="tile five droid">
+        <div class="droid-art" role="img" aria-label="An Android phone with a chat open, the LazyType bubble beside the message box and the keyboard with a fix key">
+          <div class="phone">
+            <div class="msg them">Are you close?</div>
+            <div class="compose"><span>on my way, be their in 5</span><b>L</b></div>
+            <div class="keys"><div class="strip"><b><svg viewBox="0 0 20 20"><path d="m3 14 4-10h1l4 10M4.5 10.5h6M11 15l2.5 2.5L18 12"/></svg></b><span>there</span><span>their</span><span>here</span></div>
+              <p><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></p><p><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></p><p><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span></p></div>
+          </div>
+        </div>
+        <figcaption><h3>Android</h3><p>A bubble next to the text field in any app, or a full keyboard with a fix key built in.</p></figcaption>
+      </figure>
+    </div>
+    <table class="plats">
+      <caption>Where it runs today</caption>
+      <thead><tr><th scope="col">Platform</th><th scope="col">What you get</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Chrome, Edge, Brave</th><td>Live underlines, cards, menu, next words, Google Docs</td><td><span class="st ok">Ready</span></td></tr>
+        <tr><th scope="row">Linux</th><td>Hotkey menu in any app, plus an as-you-type input engine</td><td><span class="st ok">Ready on X11</span></td></tr>
+        <tr><th scope="row">Firefox</th><td>The same extension, built for Firefox</td><td><span class="st">Beta, not yet tested in daily use</span></td></tr>
+        <tr><th scope="row">Windows, macOS</th><td>Hotkey menu in any app</td><td><span class="st">Beta, not yet tested on real machines</span></td></tr>
+        <tr><th scope="row">Android</th><td>Bubble app, and a separate keyboard</td><td><span class="st">Beta, not yet tested on real phones</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="wrap sec privacy" id="privacy" aria-labelledby="h-priv">
+    <h2 id="h-priv">There is no LazyType server.</h2>
+    <p class="big">Your text goes from your text box to a Cloudflare Worker on your own account, and back. Only your token opens it.</p>
+    <ol class="path">
+      <li><span class="p-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="3" y="8" width="26" height="16" rx="4"/><path d="M8 13v6M12 16h9"/></svg></span><h3>Your text box</h3><p>The sentence you are writing. Password fields are never read.</p></li>
+      <li><span class="p-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M9.5 24a6 6 0 0 1-.6-12 8 8 0 0 1 15.3 2A5 5 0 0 1 23.5 24z"/></svg></span><h3>Your Worker</h3><p>Runs the AI model on Cloudflare Workers AI. No OpenAI or Google key.</p></li>
+      <li><span class="p-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m7 17 6 6 12-14"/></svg></span><h3>The fix</h3><p>Compared with your text on your device and shown as underlines.</p></li>
     </ol>
+    <p class="quota"><b>10,000</b> <span>neurons a day are included in Cloudflare's free plan, enough for everyday writing. If you run out, LazyType tells you and leaves your text as it was.</span></p>
+  </section>
+
+  <section class="wrap sec" id="setup" aria-labelledby="h-setup">
+    <header class="head">
+      <h2 id="h-setup">Getting LazyType</h2>
+      <p><strong>There is no public download yet.</strong> The code and the builds are in a private repository. If you have access, setup takes about ten minutes with a free Cloudflare account and Node.js.</p>
+    </header>
+    <div class="setup">
+      <ol class="steps">
+        <li><h3>Deploy your Worker</h3>
+          <p>Use any long random string as the token, and note the <code>workers.dev</code> address it prints.</p>
+<pre tabindex="0" aria-label="Commands to deploy the Worker"><code>cd worker
+npx wrangler deploy
+npx wrangler secret put LG_TOKEN</code></pre></li>
+        <li><h3>Load the extension</h3>
+          <p>Open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked and pick the <code>chrome</code> folder.</p></li>
+        <li><h3>Connect the two</h3>
+          <p>In LazyType's settings, open Advanced and paste your Worker address and token. Start typing in any text box.</p></li>
+      </ol>
+      <div class="tile short">
+        <h3>Shortcuts</h3>
+        <dl>
+          <div><dt>Fix all issues</dt><dd><kbd>Alt</kbd> <kbd>G</kbd></dd></div>
+          <div><dt>Rewrite in your tone</dt><dd><kbd>Alt</kbd> <kbd>R</kbd></dd></div>
+          <div><dt>Next issue</dt><dd><kbd>Alt</kbd> <kbd>N</kbd></dd></div>
+          <div><dt>Previous issue</dt><dd><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>N</kbd></dd></div>
+          <div><dt>Open the menu</dt><dd><kbd>Alt</kbd> <kbd>M</kbd></dd></div>
+          <div><dt>Accept the next words</dt><dd><kbd>Tab</kbd></dd></div>
+        </dl>
+        <p class="fine">Change any Alt shortcut in Settings.</p>
+      </div>
+    </div>
   </section>
 </main>
 
 <footer class="foot">
-  <div class="wrap foot-in">
-    <span class="brand"><img src="assets/logo-512.png" alt="" width="22" height="22"><span>LazyType</span></span>
-    <p>A free, personal writing helper. No tracking on this page. License: to be decided.</p>
+  <div class="wrap">
+    <span class="brand"><svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg>LazyType</span>
+    <p>A free, personal writing helper. This page has no tracking.</p>
   </div>
 </footer>
 
+<script src="assets/face.js" defer></script>
+<script src="assets/rules.js" defer></script>
 <script src="assets/site.js" defer></script>
 </body>
 </html>
