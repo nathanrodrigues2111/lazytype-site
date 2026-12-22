@@ -32,7 +32,16 @@
 
 <main id="main">
   <section class="hero wrap">
-    <img class="hero-logo reveal" src="assets/logo-512.png" alt="LazyType: a dark tile with two glowing lime eyes" width="96" height="96">
+<div class="hero-face reveal" id="hero-face" role="img" aria-label="The LazyType face: a dark tile with two glowing lime eyes that change with the mood">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><defs>
+        <linearGradient id="hf-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1d21"/><stop offset="1" stop-color="#08090a"/></linearGradient>
+        <linearGradient id="hf-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <filter id="hf-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+        <rect x="8" y="8" width="240" height="240" rx="64" fill="url(#hf-bg)"/><rect x="22" y="16" width="212" height="96" rx="48" fill="url(#hf-sheen)"/>
+        <rect x="10" y="10" width="236" height="236" rx="62" fill="none" stroke="#C6FF3D" stroke-opacity=".55" stroke-width="5"/>
+        <g class="eyes" id="hf-eyes" filter="url(#hf-glow)" fill="#C6FF3D"><rect x="66" y="96" width="38" height="64" rx="19"/><rect x="152" y="96" width="38" height="64" rx="19"/></g></svg>
+      <span class="hero-mood" id="hf-mood">Idle</span>
+    </div>
     <p class="eyebrow reveal">Free. Personal. Yours.</p>
     <h1 class="reveal">Write it lazy.<br><span class="grad">Send it right.</span></h1>
     <p class="lead reveal">LazyType underlines spelling and grammar mistakes as you type in any text box, fixes them in one keystroke and rewrites text in the tone you pick. All the AI runs on your own free Cloudflare Worker.</p>
@@ -59,10 +68,15 @@
       <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></div><h3>Fix everything at once</h3><p>Press <kbd>Alt</kbd> <kbd>G</kbd> and every issue in the field is fixed. <kbd>Ctrl</kbd> <kbd>Z</kbd> undoes it.</p></article>
       <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg></div><h3>Rewrite in a tone</h3><p>Standard, Professional, Friendly, Casual or Shorter. Pick one and rewrite with <kbd>Alt</kbd> <kbd>R</kbd>.</p></article>
       <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h9M16 8l4 4-4 4"/></svg></div><h3>Next word suggestions</h3><p>Gray text appears after the cursor with the likely next words. <kbd>Tab</kbd> accepts.</p></article>
-      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></div><h3>Four themes</h3><p>Auto, Light, Dark and AMOLED (the default). Every shortcut is editable.</p></article>
+      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M9.5 10v3M14.5 10v3"/></svg></div><h3>A face that reacts</h3><p>The little face in the corner of your text box is sleepy while you type, thinks while it checks, smiles when all is good and frowns at mistakes.</p></article>
+      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg></div><h3>Google Docs too</h3><p>Select text in a Google Doc and press <kbd>Alt</kbd> <kbd>G</kbd> or <kbd>Alt</kbd> <kbd>R</kbd>. It is fixed in place, and your clipboard is never touched.</p></article>
+      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Fast</h3><p>Every sentence is checked on its own, in parallel, and remembered. Underlines show about a second after you stop typing.</p></article>
+      <article class="card reveal"><div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></div><h3>Cut, copy, paste</h3><p>Select text and the menu also cuts, copies and pastes. Everything works with the keyboard: arrows, Enter and Esc.</p></article>
     </div>
 
     <div class="shots">
+      <figure class="shot shot-wide reveal"><img src="assets/screens/face-grumpy.png" alt="A chat box with 12 mistakes highlighted in red and blue and the face frowning with a red 12" width="1400" height="260" loading="lazy"><figcaption>Mistakes get a soft highlight and the face keeps count.</figcaption></figure>
+      <figure class="shot shot-wide reveal"><img src="assets/screens/face-happy.png" alt="The same box after Fix all, the face smiling" width="1400" height="260" loading="lazy"><figcaption>One Alt+G later: fixed, and the face is happy.</figcaption></figure>
       <figure class="shot shot-wide reveal"><img src="assets/screens/menu.png" alt="LazyType menu over a chat box: Fix all issues, Rewrite, Next issue, tone choices and Turn off on this site, with a red counter showing 4 issues" width="1490" height="820" loading="lazy"><figcaption>The menu, opened from the issue counter. Works in rich editors like WhatsApp Web and Gmail.</figcaption></figure>
       <div class="shot-col">
         <figure class="shot reveal"><img src="assets/screens/hover.png" alt="Hover card suggesting He instead of me, with an Ignore button" width="600" height="178" loading="lazy"><figcaption>Hover an underline for the fix.</figcaption></figure>
@@ -86,9 +100,9 @@
   <section id="platforms" class="wrap sec">
     <h2 class="reveal">Platforms</h2>
     <div class="grid plats">
-      <article class="card reveal"><span class="tag ok">Ready</span><h3>Chrome extension</h3><p>Chrome, Edge and Brave on Windows, macOS and Linux. Live underlines, hover cards, the menu and shortcuts. Updates itself when loaded unpacked.</p></article>
-      <article class="card reveal"><span class="tag wip">In progress</span><h3>Desktop app</h3><p>Rust, for Windows, macOS and Linux. Select text anywhere, press a global hotkey, and it is fixed in place. Linux also gets an IBus as-you-type engine.</p></article>
-      <article class="card reveal"><span class="tag wip">In progress</span><h3>Android</h3><p>A floating bubble next to any text field, through an accessibility service. You keep your normal keyboard.</p></article>
+      <article class="card reveal"><span class="tag ok">Ready</span><h3>Chrome extension</h3><p>Chrome, Edge and Brave on Windows, macOS and Linux. Live underlines, hover cards, the menu, shortcuts, next words and Google Docs. Updates itself when loaded unpacked.</p></article>
+      <article class="card reveal"><span class="tag wip">Beta</span><h3>Desktop app</h3><p>Rust, for Windows, macOS and Linux. Select text in any app, press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> and the same menu opens at your cursor. Linux also has an IBus as-you-type engine.</p></article>
+      <article class="card reveal"><span class="tag wip">Beta</span><h3>Android</h3><p>A floating bubble next to any text field, in any app. Fix, Rewrite in a tone, Cut, Copy, Paste and Undo. You keep your normal keyboard.</p></article>
       <article class="card reveal"><span class="tag no">Not planned</span><h3>iOS</h3><p>Not possible without a Mac to build on.</p></article>
     </div>
   </section>
@@ -136,12 +150,13 @@ npx wrangler secret put LG_TOKEN</code></pre>
       <li class="card reveal"><span class="step">2</span><div><h3>Load the extension</h3>
         <p>Open <code>chrome://extensions</code>, turn on Developer mode, click Load unpacked and pick the <code>chrome/</code> folder.</p>
         <p>Then open LazyType's settings, expand Advanced and paste your Worker URL and token.</p></div></li>
-      <li class="card reveal"><span class="step">3</span><div><h3>Desktop (optional, in progress)</h3>
+      <li class="card reveal"><span class="step">3</span><div><h3>Desktop (optional, beta)</h3>
 <pre><code>mkdir -p ~/.config/lazytype
 echo 'YOUR_TOKEN' &gt; ~/.config/lazytype/token
 export LAZYTYPE_AI_URL=https://YOUR-WORKER.workers.dev/fix
-./install.sh   # Linux, from the repo root</code></pre>
-        <p>Select text in any app and press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> (<kbd>Cmd</kbd> <kbd>Option</kbd> <kbd>G</kbd> on macOS) to fix it in place.</p></div></li>
+lazytype                       # runs in the background
+lazytype --install-autostart   # start at login</code></pre>
+        <p>Select text in any app and press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> (<kbd>Cmd</kbd> <kbd>Option</kbd> <kbd>G</kbd> on macOS) for the menu: fix, rewrite in a tone, cut, copy or paste.</p></div></li>
     </ol>
   </section>
 </main>

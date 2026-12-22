@@ -211,3 +211,16 @@ th:last-child, td:last-child { text-align: right; white-space: nowrap; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .js .reveal { opacity: 1; transform: none; }
 }
+
+/* the live face in the hero */
+.hero-face{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 auto 18px}
+.hero-face svg{width:112px;height:112px;filter:drop-shadow(0 0 22px rgba(198,255,61,.28)) drop-shadow(0 10px 30px rgba(0,0,0,.6))}
+.hero-face .eyes{transform-origin:128px 128px;transform-box:view-box;transition:opacity .2s}
+.hero-face[data-mood=idle] .eyes,.hero-face[data-mood=worried] .eyes{animation:hf-blink 4.5s infinite}
+.hero-face[data-mood=thinking] .eyes{animation:hf-look 1.4s ease-in-out infinite}
+.hero-face[data-mood=happy] svg{animation:hf-hop .5s cubic-bezier(.3,1.6,.5,1)}
+.hero-mood{font-size:12px;letter-spacing:.04em;color:#8b8f98;text-transform:uppercase}
+@keyframes hf-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes hf-look{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}
+@keyframes hf-hop{40%{transform:translateY(-8px) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.hero-face *{animation:none!important}}

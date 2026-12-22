@@ -50,3 +50,21 @@ async function loop() {
   }
 }
 still ? fixAll() : loop();
+
+// The hero face walks through its moods.
+{
+  const EYES = {
+    idle: '<rect x="66" y="96" width="38" height="64" rx="19"/><rect x="152" y="96" width="38" height="64" rx="19"/>',
+    sleepy: '<rect x="62" y="124" width="48" height="10" rx="5"/><rect x="146" y="124" width="48" height="10" rx="5"/>',
+    thinking: '<rect x="78" y="88" width="34" height="56" rx="17"/><rect x="152" y="88" width="34" height="56" rx="17"/>',
+    worried: '<path d="M66 104l40 12v36a14 14 0 0 1-14 14h-12a14 14 0 0 1-14-14z"/><path d="M190 104l-40 12v36a14 14 0 0 0 14 14h12a14 14 0 0 0 14-14z"/>',
+    happy: '<path d="M62 140q24-38 48 0M146 140q24-38 48 0" fill="none" stroke="#C6FF3D" stroke-width="16" stroke-linecap="round"/>',
+  };
+  const label = { idle: "Idle", sleepy: "You are typing", thinking: "Checking", worried: "3 mistakes", happy: "All good" };
+  const box = document.getElementById("hero-face"), g = document.getElementById("hf-eyes"), m = document.getElementById("hf-mood");
+  const order = ["idle", "sleepy", "thinking", "worried", "thinking", "happy"];
+  let i = 0;
+  const show = (k) => { box.dataset.mood = k; g.innerHTML = EYES[k]; m.textContent = label[k]; };
+  show("idle");
+  if (!still) setInterval(() => show(order[++i % order.length]), 1700);
+}
