@@ -84,8 +84,10 @@ var LazyGame = (() => {
       .lg-mid { position: absolute; left: 20px; right: 20px; bottom: max(9%, 84px); display: grid; justify-items: center; gap: 8px; text-shadow: 0 0 14px #000, 0 0 4px #000; }
       .lg-mid button { text-shadow: none; }
       .lg-mid b { font-size: clamp(34px, 8.6vmin, 80px); font-weight: 600; letter-spacing: -.045em; line-height: 1.08; text-wrap: balance; font-variant-numeric: tabular-nums; }
+      .lg-mid .lg-ink { justify-self: center; font-size: clamp(20px, 3.8vmin, 30px); font-weight: 600; font-style: italic; letter-spacing: -.02em; color: #ff8078; transform: rotate(-1.6deg); padding-bottom: 5px; border-bottom: 2px solid #ff453a; border-radius: 0 0 40% 60% / 0 0 6px 9px; }
+      .lg-tally { font-size: 15px; font-variant-numeric: tabular-nums; } .lg-tally b.lg-best { font-size: inherit; letter-spacing: 0; color: #fff; box-shadow: 0 2px 0 var(--fill); }
       .lg-mid.under { bottom: 16px; } .lg-mid.under b { display: none; } .lg-mid.under .lg-row { margin-top: 4px; }
-      .lg-voice.big.up { bottom: 132px; }
+      .lg-voice.big.up { bottom: 158px; }
       .lg-mid b.long { font-size: clamp(24px, 5.6vmin, 44px); }
       .lg-mid b, .lg-mid p { justify-self: stretch; }
       .lg-mid p { margin: 0; text-wrap: balance; color: #c7c7cd; }
@@ -93,7 +95,7 @@ var LazyGame = (() => {
       .lg-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 16px; }
       .lg-row:empty, .lg [hidden] { display: none; }
       @media (max-width: 340px) { .lg-meter { width: 72px; } }
-      @media (max-height: 460px) { .lg-voice.big { bottom: 12px; padding: 8px 18px 8px 10px; font-size: 17px; border-radius: 16px; min-width: 300px; } .lg-voice.big canvas { width: 40px; height: 40px; } .lg-voice.big.up { bottom: 118px; } .lg-mid.under { bottom: 10px; } .lg-mid { bottom: 24px; gap: 4px; } .lg-row { margin-top: 8px; } .lg-mid button { min-height: 46px; } }`);
+      @media (max-height: 460px) { .lg-voice.big { bottom: 12px; padding: 8px 18px 8px 10px; font-size: 17px; border-radius: 16px; min-width: 300px; } .lg-voice.big canvas { width: 40px; height: 40px; } .lg-voice.big.up { bottom: 136px; } .lg-mid.under { bottom: 10px; } .lg-mid { bottom: 24px; gap: 4px; } .lg-row { margin-top: 8px; } .lg-mid button { min-height: 46px; } }`);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   }
 
@@ -184,7 +186,7 @@ var LazyGame = (() => {
     let keys = !!back?.matches?.(":focus-visible"); // a focus ring on the way out only for someone who plays by keyboard
     const dlg = make("dialog", "lg"), canvas = make("canvas"), ctx = canvas.getContext("2d");
     const ui = make("div", "lg-ui"), hud = make("div", "lg-hud"), meter = make("div", "lg-meter"), when = make("span"), bar = make("div", "lg-bar");
-    const mid = make("div", "lg-mid"), title = make("b"), replay = make("div", "lg-meter"), note = make("p"), row = make("div", "lg-row");
+    const mid = make("div", "lg-mid"), title = make("b"), replay = make("div", "lg-meter"), note = make("p"), ink = make("p", "lg-ink"), tally = make("p", "lg-tally"), row = make("div", "lg-row");
     const honest = matchMedia("(pointer: coarse)").matches ? "Hold to really leave" : "Esc twice really leaves";
     const sound = make("button"), shut = make("button", "", "Let me out"), plain = make("button", "plain", "Close"), truth = make("small", "", honest), exit = make("div", "lg-exit"), live = make("p"), voice = make("div", "lg-voice"), words2 = make("p"), portrait = make("canvas"), scoreEl = make("div", "lg-score");
     dlg.setAttribute("aria-label", "The mascot's page: a small game");
@@ -193,7 +195,7 @@ var LazyGame = (() => {
     canvas.setAttribute("role", "img");
     live.setAttribute("role", "status");
     live.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)";
-    for (const e of [voice, title, note]) e.setAttribute("aria-hidden", "true"); // they are typed out; the status line has them whole
+    for (const e of [voice, title, note, ink, tally]) e.setAttribute("aria-hidden", "true"); // they are typed out; the status line has them whole
     dlg.style.setProperty("--fill", fill);
     dlg.style.setProperty("--on", on2);
     dlg.style.setProperty("--lip", fill === "#006fee" ? "#00469a" : `rgb(${mixed(rgb(fill), [0, 0, 0], .4).join()})`);
@@ -207,7 +209,7 @@ var LazyGame = (() => {
     sound.setAttribute("aria-label", "Sound");
     hud.append(meter, when, scoreEl);
     bar.append(plain, sound, exit);
-    mid.append(title, replay, note, row);
+    mid.append(title, replay, ink, note, tally, row);
     portrait.width = portrait.height = 128;
     voice.append(portrait, words2);
     ui.append(hud, voice, mid, bar);
@@ -218,7 +220,7 @@ var LazyGame = (() => {
     let mode = "enter", t = 0, last = 0, acc = 0, frame = 0, clock = 0, veil = 0, paused = false, told = "", won = false, shake = 0, stop = 0, scroll = 0, cam = 0, plan;
     let cols = [], words = [], bits = [], rings = [], acts = [], page = null, path = null, born = 0, fade = 1, band = 0, slide = null, going = [], typing = [], lit = "", replayed = 0, hot = 1, hover = null, queued = false;
     let best = stored(BEST), top = +stored(SCORE) || 0, score = 0, passed = 0, run = 0, shield = 0, safe = 0, spoke = 1e9, tries = stored("lazytype-game-tries") || 0, killer = "", lastDeath = "", away = false, peace = null, forgiven = false, shown = "";
-    let beat = -4, air = "furious", want = "furious", floating = false, tuned = 0, last2 = "", since2 = 0, gone2 = stored("lazytype-game-fled") || 0, nextTrick = 0, lastTrick = "", tricks = 0, dark = 0, push = 1, strip = null, coolSaid = false, stood = false, idle = 0, slowSaid = false, longed = false, omen = null;
+    let beat = -4, air = "furious", want = "furious", floating = false, tuned = 0, last2 = "", since2 = 0, gone2 = stored("lazytype-game-fled") || 0, combo = 0, longest = 0, flaps = 0, inTime = 0, slips = 0, praise = null, praised = 0, lostCombo = 0, marks = "", nextTrick = 0, lastTrick = "", tricks = 0, dark = 0, push = 1, strip = null, coolSaid = false, stood = false, idle = 0, slowSaid = false, longed = false, omen = null;
     const G = { heat: 1, round: 1, time: 0, lock: false }; // lock: tests hold his temper still
     // You, a mouse pointer. turn: where it points, 0 is right. d: the tail, swinging on a spring. form: "" or "text" for a blink over a typo.
     const me = { x: 0, y: 0, py: 0, v: 0, a: 0, sq: 0, sv: 0, turn: REST, lit: 0, d: { x: 0, y: 0, vx: 0, vy: 0 }, text: 0, ghosts: [], next: 0, down: null };
@@ -374,6 +376,7 @@ var LazyGame = (() => {
       cols = []; words = []; bits = bits.filter((b) => b.key); rings = []; acts = []; strip = null;
       fade = 1;
       score = passed = run = shield = safe = idle = 0;
+      combo = longest = flaps = inTime = slips = 0; praise = null; music?.combo?.(0);
       R = fly ? 17 : 12; HALF = fly ? SIZE / 2 : 16;
       meter.hidden = when.hidden = fly; scoreEl.hidden = !fly; shown = "";
       nextTrick = 2.4; tricks = 0; dark = 0; push = 1; coolSaid = stood = slowSaid = longed = false; omen = null;
@@ -426,7 +429,7 @@ var LazyGame = (() => {
       spoke = clock + ms / 1000 + (calm ? .6 : text.length / 46);
       lastWords = clock;
     }
-    const facts = (more) => ({ n: tries, s: Math.max(1, Math.round(G.time)), k: killer, c: Math.max(pokes, 3), r: G.round, p: Math.round((1 - G.heat) * 100), ...more });
+    const facts = (more) => ({ x: Math.max(combo, lostCombo), n: tries, s: Math.max(1, Math.round(G.time)), k: killer, c: Math.max(pokes, 3), r: G.round, p: Math.round((1 - G.heat) * 100), ...more });
     const line = (kind, more) => (typeof LazyTaunts === "undefined" ? null : LazyTaunts.pick(kind, facts(more)));
     function comment(kind, ms, big) { const text = line(kind); if (text) utter(text, ms, big); }
     function speak(kind, ms = 2100) { const text = pick(VOICE[kind]); utter(text, ms); }
@@ -669,6 +672,20 @@ var LazyGame = (() => {
       eye.tint = eye.tint.map((v, i) => v + (want[i] - v) * slow);
     }
 
+    // He marks your work: how calm he got (or how far you flew), how much of it was in time, and the longest combo.
+    function report(done, share) {
+      ink.hidden = tally.hidden = true;
+      if (flaps < 4) return "";
+      const acc = Math.round(inTime / flaps * 100), old = stored("lazytype-game-marks") || { acc: 0, combo: 0 }, first = !old.combo, solid = flaps >= 20;
+      const mark = share * 60 + acc * .25 + Math.min(1, longest / 24) * 15, grade = mark >= 88 ? "S" : mark >= 72 ? "A" : mark >= 55 ? "B" : mark >= 38 ? "C" : mark >= 22 ? "D" : "F";
+      const parts = [[`On the beat ${acc}%`, solid && acc > old.acc], [`Longest combo ${longest}`, longest > old.combo]];
+      store("lazytype-game-marks", { acc: solid ? Math.max(acc, old.acc) : old.acc, combo: Math.max(longest, old.combo) });
+      tally.replaceChildren(...parts.flatMap(([text, record], i) => [i ? "  \u00b7  " : "", record && !first ? make("b", "lg-best", `${text}, your best`) : text]));
+      tally.hidden = false;
+      if (done) { const text = line("grade" + grade); if (text) { ink.hidden = false; type(ink, text, 34); } }
+      return `${ink.hidden ? "" : `Grade ${grade}. `}On the beat ${acc} percent, longest combo ${longest}.`;
+    }
+
     // The end, pause and offer screens: a line, how far you got, and keys to press. They work from the first moment.
     function say(a, b, buttons = [], cold = null) {
       mid.hidden = !a;
@@ -676,6 +693,7 @@ var LazyGame = (() => {
       hud.style.opacity = a && mode !== "ready" ? 0 : "";
       mid.classList.remove("under");
       title.classList.toggle("long", a.length > 30);
+      ink.hidden = tally.hidden = true;
       type(title, a, 60); type(note, b ?? "", 90);
       note.hidden = !b; replay.hidden = cold === null;
       if (cold !== null) { replayed = 0; hot = G.heat; }
@@ -717,13 +735,40 @@ var LazyGame = (() => {
       wake();
     }
     const worse = () => { fly = false; peace = null; forgiven = false; G.round++; won = false; start(); topic = { kind: "worse", at: clock + 1 }; };
+    // Flapping on the beat is never needed. It is noticed: a clean ripple, a tuned tick, now and then a word, and a combo that
+    // fixed words count towards as well. One flap beside the beat is forgiven, two in a row end it.
+    const warmth = () => Math.min(1, combo / 16);
+    function chain(n = 1) {
+      combo += n; slips = 0;
+      longest = Math.max(longest, combo);
+      music?.combo?.(combo);
+      if (combo >= 8 && combo % 8 === 0) { lostCombo = 0; nag("combo"); }
+    }
+    function snap() {
+      if (combo >= 4) { ding(330, 247, .16, "triangle", .06); if (combo >= 8) { lostCombo = combo; nag("broken"); } }
+      combo = slips = 0;
+      music?.combo?.(0);
+    }
+    function inRhythm() {
+      if (mode !== "play" || beat < -.2) return false;
+      const off = Math.abs(beat - Math.round(beat)) * 60 / (fly ? flightBpm(passed) : BPM[air] * rateOf(G.round));
+      flaps++;
+      if (off > .065) { if (++slips > 1) snap(); return false; }
+      inTime++;
+      chain();
+      const neat = off < .03;
+      if (music?.tap) music.tap(neat, combo); else ding(neat ? 1318.5 : 880, neat ? 1318.5 : 880, .07, "sine", .035);
+      if (neat && clock - praised > 1.6) { praised = clock; praise = { text: pick(["Neat.", "On time.", "Hm!", "Crisp.", "Tidy.", "Just so."]), t: 0, x: me.x - 6, y: me.y - 30 }; }
+      return true;
+    }
     function flap() {
       floating = false;
       const was = me.v;
       me.v = fly ? -430 : flapOf(G.heat);
       me.sv += calm ? 0 : 5;
       me.d.vx += (was - me.v) * .5; // the tail stays behind for a moment
-      if (!calm) rings.push({ x: me.x, y: me.y, t: .2, big: -4, drift: true }); // a click
+      const good = inRhythm();
+      if (!calm) rings.push({ x: me.x, y: me.y, t: good ? 0 : .2, big: good ? -2 : -4, drift: true, clean: good }); // a click
       ding(300, 360, .05, "triangle", .05);
     }
     function press() {
@@ -749,11 +794,12 @@ var LazyGame = (() => {
     function fix(o) {
       o.fixed = 1e-6;
       run++; idle = 0;
+      chain();
       if (Math.random() < .6) remark(fly ? "glad" : "fixed", o.good);
       me.lit = 1; me.text = .16; me.d.vx -= 160;
       rings.push({ x: o.x, y: o.y, t: 0, big: Math.min(run, 6) });
       music?.note(); buzz(8);
-      if (!fly) { jolt(1.5, .025); return temper(-COOL.typo * (1 + Math.min(run - 1, 5) * .08)); } // in a row they count a little more
+      if (!fly) { jolt(1.5, .025); return temper(-COOL.typo * (1 + Math.min(run - 1, 5) * .08 + warmth() * .15)); } // words in a row count more, and a combo a little on top
       score += 2;
       if (shield) return;
       if (run >= 3) { run = 0; shield = 5; ding(440, 1320, .35); } // three in a row: faster, and one hit is forgiven
@@ -794,6 +840,7 @@ var LazyGame = (() => {
         const first = score > top;
         if (first) store(SCORE, top = score);
         say(`${score}. ${told}`, first ? "Our best yet." : `Our best is ${top}.`, [["Again", start, "go"], ["Back to work", close], ...(won ? [["Again, but worse", worse]] : [])]);
+        marks = report(passed > 4, Math.min(1, passed / 36));
       } else {
         const cold = 1 - G.heat, n = Math.round(cold * 100), same = lastDeath && lastDeath === killer;
         lastDeath = killer;
@@ -804,8 +851,10 @@ var LazyGame = (() => {
         say(`${n}%\u00a0calm. ${CLOSE.find(([m]) => n < m)[1].replaceAll(" ", "\u00a0")}`, line(kind) ?? told, [["Again", start, "go"], ["Let me out", plead]], cold);
         when.textContent = "";
         eye.act = "laugh"; eye.acting = .9;
+        marks = report(G.time > 9, cold);
+        if (!ink.hidden) note.hidden = true; // one remark is enough
       }
-      live.textContent = `${title.textContent} ${note.textContent}`;
+      live.textContent = `${title.textContent} ${note.hidden ? ink.textContent : note.textContent} ${marks}`;
     }
     // The end of the fight is a small scene. A press finishes the line, the next one goes on.
     const SCENES = [
@@ -857,8 +906,9 @@ var LazyGame = (() => {
       last2 = `Calm in ${secs} s. ${first ? `Round ${G.round}, your best yet.` : `Best: round ${best.round} in ${best.secs} s.`}`;
       say(" ", last2, [["Fly", accept, "go"], ["Back to work", close]]);
       mid.classList.add("under");
+      marks = report(false, 1);
       utter(peace.invite, 1e9, true); voice.classList.add("up");
-      live.textContent = `${peace.invite} ${last2}`;
+      live.textContent = `${peace.invite} ${last2} ${marks}`;
     }
     function accept() {
       if (mode !== "won") return;
@@ -899,6 +949,7 @@ var LazyGame = (() => {
       if (clock > spoke) { voice.classList.remove("on"); spoke = 1e9; }
       if (strip && (strip.t += h) > 1.5) strip = null;
       for (const o of words) { o.t += h; o.seen = Math.min(1, o.seen + h * 4); if (o.fixed) o.fixed += h || 1e-6; }
+      if (praise && (praise.t += h) > .7) praise = null;
       for (const c of going) c.in -= h * 5;
       going = going.filter((c) => c.in > 0);
       for (const r of rings) { r.t += h; if (r.drift) r.x -= 190 * h; }
@@ -977,9 +1028,9 @@ var LazyGame = (() => {
         o.x -= speed * h;
         if (o.fixed || o.hit) continue;
         if (Math.abs(o.x - me.x) < (o.w || 70) / 2 + R && Math.abs(o.y - me.y) < HALF + 18) {
-          if (o.lie) { o.hit = true; run = 0; temper(HEAT.decoy); jolt(3, .03); nag("decoy", true); ding(200, 140, .2, "square", .04); }
+          if (o.lie) { o.hit = true; run = 0; snap(); temper(HEAT.decoy); jolt(3, .03); nag("decoy", true); ding(200, 140, .2, "square", .04); }
           else fix(o);
-        } else if (!o.missed && o.x + 60 < me.x) { o.missed = true; if (!o.lie && !(fly && shield)) { run = 0; if (!fly) { temper(HEAT.left); nag("missed"); } } }
+        } else if (!o.missed && o.x + 60 < me.x) { o.missed = true; if (!o.lie && !(fly && shield)) { run = 0; snap(); if (!fly) { temper(HEAT.left); nag("missed"); } } }
       }
       if (mode !== "play") return;
       if (me.y > H + 6) {
@@ -1132,7 +1183,12 @@ var LazyGame = (() => {
       }
       for (const c of [...going, ...cols]) if (c.x < W && !c.gone) {
         const bump = pulse() * 2.4, out = (1 - c.in) ** 3 * H * .6; // slides in from the edges, and out again when he is happy
-        for (const key of keysOf(c)) { const up = key.y < c.y; at(keycap(key.label, key.edge ? (c.warn ? (up ? 2 : 3) : c.lit > 0 ? 1 : 0) : 0), c.x, key.y + (up ? -out - bump : out + bump)); }
+        for (const key of keysOf(c)) { const up = key.y < c.y;
+          at(keycap(key.label, key.edge ? (c.warn ? (up ? 2 : 3) : c.lit > 0 ? 1 : 0) : 0), c.x, key.y + (up ? -out - bump : out + bump));
+          if (key.edge && combo > 2) { // the caps at the gap catch the light of a combo
+            ctx.globalAlpha = warmth() * (.45 + .4 * pulse()); ctx.strokeStyle = hex; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(c.x + 2, key.y + (up ? -out - bump : out + bump) + 2, COL - 4, KEY - 11, 10); ctx.stroke(); ctx.globalAlpha = 1;
+          } }
       }
       for (const b of bits) if (b.key) {
         ctx.save(); ctx.globalAlpha = clamp((b.life - b.t) * 4, 0, 1); ctx.translate(b.x, b.y); ctx.rotate(b.a); at(keycap(b.key, b.life > 2 ? 0 : 1), -COL / 2, -KEY / 2); ctx.restore();
@@ -1173,7 +1229,7 @@ var LazyGame = (() => {
       }
       for (const r of rings) {
         const p = r.t / .5, e = 1 - (1 - p) ** 3;
-        ctx.globalAlpha = (1 - p) * .9; ctx.strokeStyle = hex; ctx.lineWidth = 4 * (1 - p);
+        ctx.globalAlpha = (1 - p) * .9; ctx.strokeStyle = hex; ctx.lineWidth = r.clean ? 2 : 4 * (1 - p);
         ctx.beginPath(); ctx.arc(r.x, r.y, (r.big < 0 ? 6 : 18) + (34 + r.big * 7) * e, 0, 7); ctx.stroke();
       }
       ctx.globalAlpha = 1;
@@ -1187,13 +1243,17 @@ var LazyGame = (() => {
         ctx.fillStyle = "#2a0503"; ctx.fillText(strip.text, 0, 0, tw - 32);
         ctx.restore();
       }
+      if (praise) { // small, beside you, gone in a moment
+        ctx.globalAlpha = Math.min(1, praise.t * 12, (.7 - praise.t) * 5); ctx.font = `600 ${Math.max(15, 13 / k)}px ${FONT}`; ctx.lineJoin = "round"; ctx.strokeStyle = "#000"; ctx.lineWidth = 5; ctx.fillStyle = "#fff";
+        const py = praise.y - 16 * settle(praise.t / .6); ctx.strokeText(praise.text, praise.x, py); ctx.fillText(praise.text, praise.x, py); ctx.globalAlpha = 1;
+      }
       if (dark) { ctx.globalAlpha = dark * .96; ctx.fillStyle = "#000"; ctx.fillRect(-40, -40, W + 80, H + 80); ctx.globalAlpha = 1; }
 
       const y = me.py + (me.y - me.py) * f;
       if (me.down) pointer(me.down.x, me.down.y, me.down.a, { broken: 1, lit: 0, swing: 3 });
       else if (!fly) {
         if (mode === "play" && !dark) me.ghosts.forEach(([gy, gt], i, all) => { // a few crisp copies, as pointers used to leave
-          ctx.save(); ctx.translate(me.x - (all.length - i) * 15, gy); ctx.rotate(gt); ctx.globalAlpha = .1 + i * .07; ctx.strokeStyle = hex; ctx.lineWidth = 1.5; ctx.stroke(arrow()); ctx.restore();
+          ctx.save(); ctx.translate(me.x - (all.length - i) * 15, gy); ctx.rotate(gt); ctx.globalAlpha = (.1 + i * .07) * (1 + warmth() * 1.6); ctx.strokeStyle = hex; ctx.lineWidth = 1.5 + warmth(); ctx.stroke(arrow()); ctx.restore();
         });
         if (mode === "shrink") { const p = clamp((t - .4) / .35, 0, 1); ctx.globalAlpha = p; at(him("happy"), me.x - SIZE / 2, y - SIZE / 2); ctx.globalAlpha = 1; } // his box closes around the eyes
         const shy = !calm && telling() && G.heat > .3 ? rand(-.7, .7) : 0;
@@ -1587,7 +1647,7 @@ var LazyGame = (() => {
     canvas.focus({ preventScroll: true });
     // For the tests: tick(seconds) runs the rules without drawing, set() puts him in a given temper and round.
     const self = { close, get slide() { return slide; }, press, worse, get music() { return music; }, get ctx() { return audio; }, tick(s) { for (let n = Math.round(s / STEP); n-- > 0;) { stop = 0; step(STEP); } }, set: (o) => Object.assign(G, o),
-      get state() { return { mode, paused, fly, score, passed, clock, t, run, ...G, me, cols, words, W, H, TOP, LOW, acts, trick: telling() ?? acts[0], eye, forgiven, tricks, dark, strip, stood, speed: fly ? flightSpeed(passed) : speedOf(air, G.round) * push, air, beat, flap: fly ? -430 : flapOf(G.heat), gravity: fly ? 1480 : gravityOf(G.heat), best, calm }; } };
+      get state() { return { mode, paused, fly, score, passed, clock, t, run, ...G, me, cols, words, W, H, TOP, LOW, acts, trick: telling() ?? acts[0], eye, forgiven, combo, longest, flaps, inTime, tricks, dark, strip, stood, speed: fly ? flightSpeed(passed) : speedOf(air, G.round) * push, air, beat, flap: fly ? -430 : flapOf(G.heat), gravity: fly ? 1480 : gravityOf(G.heat), best, calm }; } };
     wake();
     return api.now = self;
   }
