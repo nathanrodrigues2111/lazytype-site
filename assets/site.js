@@ -588,22 +588,27 @@ if (bigFace) {
     frame = requestAnimationFrame(() => faces.forEach((f) => f.look(e.clientX, e.clientY)));
   }, { passive: true });
 
-  // Poking him: game.js has the temper and what comes after it. It loads on the first poke, so the page does not pay for it.
-  const attached = {};
-  let ink = LazyFace.DEFAULT_COLOR, game;
-  for (const [id, face] of [["hero-face", lineFace], ["big-face", bigFace]]) $(id).addEventListener("click", function first() {
-    game ??= new Promise((ok, no) => {
-      const s = document.createElement("script");
-      s.onload = ok;
-      s.onerror = () => { game = null; s.remove(); no(); };
-      s.src = "assets/game.js";
-      document.head.append(s);
-    });
-    game.then(() => {
-      $(id).removeEventListener("click", first);
-      (attached[id] ??= LazyGame.attach(face, { color: () => ink, button: $(id) })).hit();
-    }, () => face.poke());
+  // Poking and stroking him: game.js has the temper and the games, bubble.js his voice. They load when someone first
+  // reaches for him, so the page does not pay for them.
+  let ink = LazyFace.DEFAULT_COLOR, extras;
+  const load = (src) => new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.onload = ok;
+    s.onerror = () => { s.remove(); no(); };
+    s.src = src;
+    document.head.append(s);
   });
+  for (const [id, face] of [["hero-face", lineFace], ["big-face", bigFace]]) {
+    const btn = $(id);
+    let ready = false;
+    const reach = () => (extras ??= load("assets/bubble.js").catch(() => {}).then(() => load("assets/game.js"))).then(() => {
+      if (ready) return;
+      ready = true;
+      face.handle = LazyGame.attach(face, { color: () => ink, button: btn, rest: () => (face === bigFace ? $("face-ctl").querySelector("[aria-pressed=true][data-mood]")?.dataset.mood : null) ?? "idle" });
+    }).catch(() => { extras = null; });
+    for (const type of ["pointerenter", "focus"]) btn.addEventListener(type, reach);
+    btn.addEventListener("click", () => { if (!ready) reach().then(() => (ready ? face.handle.hit() : face.poke())); });
+  }
 
   const press = (group, on) => group.forEach((b) => b.setAttribute("aria-pressed", b === on));
   const moods = [...$("face-ctl").querySelectorAll("[data-mood]")];
