@@ -206,7 +206,7 @@ var LazyGame = (() => {
     const ui = make("div", "lg-ui"), hud = make("div", "lg-hud"), meter = make("div", "lg-meter"), when = make("span"), bar = make("div", "lg-bar");
     const mid = make("div", "lg-mid"), title = make("b"), replay = make("div", "lg-meter"), note = make("p"), stamp = make("canvas", "lg-stamp"), ink = make("p", "lg-ink"), tally = make("p", "lg-tally"), mark = make("div", "lg-mark"), marked = make("div"), row = make("div", "lg-row");
     const coarse = matchMedia("(pointer: coarse)").matches, how = coarse ? "Tap" : "Space, click or tap";
-    const honest = coarse ? "Hold to really leave" : "Esc twice really leaves";
+    const honest = "";
     const sound = make("button"), shut = make("button", "", "Let me out"), plain = make("button", "plain", "Close"), truth = make("small", "", honest), exit = make("div", "lg-exit"), live = make("p"), voice = make("div", "lg-voice"), words2 = make("p"), portrait = make("canvas"), scoreEl = make("div", "lg-score");
     dlg.setAttribute("aria-label", "The mascot's page: a small game");
     canvas.tabIndex = -1;
@@ -1572,7 +1572,7 @@ var LazyGame = (() => {
       draw(paused ? 1 : acc / STEP);
       if (!(calm && (mode === "ready" || paused))) wake();
     }
-    const wake = () => { if (!frame && !document.hidden) { if (!turning) last = 0; frame = requestAnimationFrame((n) => { turning = true; last ||= n; loop(n); turning = !!frame; }); } }; // the time a frame takes to draw counts too, or he falls behind the music
+    const wake = () => { if (!frame && !document.hidden) { if (!turning) last = 0; frame = requestAnimationFrame((n) => { turning = true; last ||= n; door(); loop(n); turning = !!frame; }); } }; // the time a frame takes to draw counts too, or he falls behind the music
 
     function close() {
       if (prior) return gone();
@@ -1616,23 +1616,23 @@ var LazyGame = (() => {
     // The browser closes a dialog by itself when Escape comes twice; whatever way it happens, the way out is the same.
     let asked = -1e9, since = 0, byKey = 0; // asked: long ago, also on a page that has just loaded
     const REFUSE = ["Nice try.","Esc? No.","That key does not work on me.","You are not leaving. You poked me.","Ha. No.","Nope."];
+    // While he is mad, Escape gets a no, every time. Ways out: "Let me out" gives in after a while, holding it, Back, and "Close" for keyboard and
+    // screen reader users.
     function escape(held) {
       const now = performance.now();
       byKey = now;
-      if (held) { if (now - since > 900) close(); return; }
-      if (calm || mode === "enter" || mode === "leave" || prior || now - asked < 4000) return close();
-      asked = since = now;
+      if (held) return;
+      if (calm || fly || forgiven || mode === "leave" || prior) return close();
+      if (mode === "enter" || now - asked < 700) return;
+      asked = now;
       const n = count("lazytype-game-esc");
       store("lazytype-game-esc", n + 1);
-      truth.textContent = coarse ? "Once more to really leave" : "Press Esc again to really leave";
-      truth.classList.add("lit");
-      setTimeout(() => { truth.classList.remove("lit"); truth.textContent = honest; }, 4000);
-      if (mode === "play" && !paused) { pause(true, false); }
+      if (mode === "play" && !paused) pause(true, false);
       utter(REFUSE[n % REFUSE.length], 3600);
       eye.act = "squint"; eye.acting = 1.2;
-      live.textContent = `${REFUSE[n % REFUSE.length]} Press Escape again to really leave.`;
+      live.textContent = `${REFUSE[n % REFUSE.length]} Press Tab for the Close button.`;
     }
-    on(dlg, "cancel", (e) => { e.preventDefault(); if (performance.now() - byKey > 60) escape(false); });
+    on(dlg, "cancel", (e) => { e.preventDefault(); if (performance.now() - byKey > 60) close(); }); // the Back gesture on phones
     on(dlg, "close", () => { if (api.now === self && mode !== "gone") { if (!dlg.open && dlg.isConnected) dlg.showModal(); close(); } });
     on(dlg, "keydown", (e) => {
       e.stopPropagation();
@@ -1675,10 +1675,20 @@ var LazyGame = (() => {
     if (vv) { on(vv, "resize", refit); on(vv, "scroll", refit); }
     for (const type of ["touchmove", "gesturestart"]) { const stop = (e) => { if (e.cancelable && (type !== "touchmove" || e.touches.length > 1)) e.preventDefault(); }; dlg.addEventListener(type, stop, { passive: false }); } // no pinching in here
     // "Let me out" is one of his tricks. Escape, Back, "Close" and holding the button are not.
-    let outs = 0, dodges = 0, holding = 0, prior = null;
+    let outs = 0, dodges = 0, holding = 0, prior = null, free = false;
+    // Friends come and go as they please: once he has forgiven you, one press or one Esc is enough.
+    function door() {
+      const now = calm || fly || forgiven;
+      if (now === free) return;
+      free = now;
+      dodges = 0; outs = 0;
+      shut.style.transform = "";
+      shut.textContent = free ? "Bye for now" : "Let me out";
+      truth.hidden = free;
+    }
     const slip = (x, y) => { shut.style.transform = x || y ? `translate(${x}px, ${y}px)` : ""; };
     function plead() {
-      if (calm) return close();
+      if (calm || fly || forgiven) return close();
       if (mode === "enter" || mode === "leave" || mode === "talk") return;
       const was = mode;
       if (mode === "play") { holding2 = true; pause(true, true); music?.hold(true); }
@@ -1860,7 +1870,7 @@ var LazyGame = (() => {
           busy = false;
           face.rage?.(0);
           if (won) { mellow = performance.now() + 600000; tamed = true; }
-          setTimeout(speak, 1700, won ? "Okay. Back to work." : pick(VOICE.bye), won ? "happy" : "annoyed");
+          setTimeout(speak, 1700, won ? pick(["Bye! Come back soon.", "That was fun. See you!", "See you later, friend."]) : pick(VOICE.bye), won ? "happy" : "annoyed");
         } });
       };
       el.addEventListener("lazyface-launch", go);
