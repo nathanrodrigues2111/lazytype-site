@@ -1,5 +1,6 @@
 // Two games behind the mascot, on one engine.
-// Angry him: poke the face often enough and he pulls you into his page as the text cursor. Fix typos to calm him, and he lets you out.
+// Angry him: poke the face often enough and he folds the page up and takes your mouse pointer. You fly it. Fix words to calm him
+// and he gives it back.
 // Happy him: once calmed he takes you flying. Later, stroke him for two seconds (or hold Enter) and he offers it again.
 // One self-contained file, no network, works under an extension page's CSP. Needs face.js; uses bubble.js when it is there.
 // LazyGame.attach(face, { color, button }) wires clicks and Enter on a LazyFace: he gets angrier, says so, cools down, then snaps.
@@ -16,6 +17,13 @@ var LazyGame = (() => {
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text || "" });
+  const mixed = (a, b, m) => a.map((v, i) => Math.round(v + (b[i] - v) * m));
+  // The one spring everything here settles with, as a curve from 0 to 1.
+  const settle = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.exp(-6.2 * p) * (Math.cos(9 * p) + .69 * Math.sin(9 * p)));
+
+  // The same keycap as on the site's first screen (.cap in site/index.html). qa/site-test.js checks that they stay equal.
+  const CAP = { box: "border-radius: 13px;", dark: "background: #232327; box-shadow: inset 0 1px 0 #ffffff2e, 0 6px 0 #111113, 0 6px 0 1px #ffffff1f;",
+    go: "background: var(--fill); box-shadow: inset 0 1px 0 #ffffff59, 0 6px 0 var(--lip);", pressed: "box-shadow: inset 0 1px 0 #ffffff2e, 0 1px 0 #111113;" };
 
   let styled = false;
   function style() {
@@ -30,70 +38,124 @@ var LazyGame = (() => {
         font: 500 17px/1.45 ${FONT}; letter-spacing: normal; text-align: center; -webkit-user-select: none; user-select: none; touch-action: none; overscroll-behavior: contain; -webkit-tap-highlight-color: transparent; }
       .lg::backdrop { background: none; }
       .lg canvas { position: absolute; inset: 0; width: 100%; height: 100%; outline: none; }
-      .lg-ui { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; pointer-events: none; }
+      .lg.taken canvas { cursor: none; }
+      .lg-ui { position: absolute; inset: 0; opacity: 0; transition: opacity .2s; pointer-events: none; }
       .lg.on .lg-ui { opacity: 1; }
-      .lg-hud { position: absolute; left: 0; right: 0; top: max(28px, env(safe-area-inset-top)); display: grid; justify-items: center; gap: 9px; font-size: 14px; font-variant-numeric: tabular-nums; color: #a1a1a8; }
-      .lg-meter { width: min(200px, 34vw); height: 6px; border-radius: 3px; background: #ffffff26; overflow: hidden; }
-      .lg-meter i { display: block; height: 100%; border-radius: 3px; transform-origin: 0 50%; }
-      .lg-score { font-size: clamp(44px, 11vmin, 88px); font-weight: 600; line-height: 1; letter-spacing: -.045em; color: #f5f5f7; text-shadow: 0 0 10px #000, 0 0 3px #000; }
-      .lg-bar { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); display: flex; justify-content: space-between; }
-      .lg-voice { position: absolute; left: 20px; right: 20px; bottom: max(7%, env(safe-area-inset-bottom)); font-size: clamp(20px, 4.4vmin, 32px); font-weight: 600; line-height: 1.25; letter-spacing: -.03em; text-shadow: 0 0 12px #000, 0 0 4px #000;
-        opacity: 0; transition: opacity .2s; }
+      .lg-hud { position: absolute; left: 0; right: 0; top: max(20px, env(safe-area-inset-top)); display: grid; justify-items: center; gap: 8px; font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; color: #b4b4bb; transition: opacity .2s; }
+      .lg-meter { width: min(260px, 28vw); height: 30px; }
+      .lg-score { font-size: clamp(40px, 10vmin, 72px); font-weight: 600; line-height: 1; letter-spacing: -.045em; color: #f5f5f7; }
+      .lg-bar { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); display: flex; justify-content: space-between; }
+      .lg-exit { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; font-size: 12px; color: #9a9aa2; }
+      .lg-exit small { font-size: 12px; }
+      @media (orientation: portrait) { .lg-exit { flex-direction: column; align-items: flex-end; gap: 10px; } }
+      .lg button.plain:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+      .lg-voice { position: absolute; left: 20px; right: 20px; bottom: max(22px, env(safe-area-inset-bottom)); font-size: clamp(18px, 3.6vmin, 28px); font-weight: 600; line-height: 1.25; letter-spacing: -.025em; text-wrap: balance; opacity: 0; transition: opacity .2s; }
       .lg-voice.on { opacity: 1; }
-      .lg button { all: unset; box-sizing: border-box; pointer-events: auto; cursor: pointer; min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 15px; font-weight: 600; background: #232327; color: #f5f5f7; display: inline-flex; align-items: center; }
-      .lg button:focus-visible { outline: 2px solid #f5f5f7; outline-offset: 3px; }
-      .lg button.go { background: var(--fill); color: var(--on); min-height: 52px; padding: 0 26px; font-size: 17px; }
-      .lg-mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; padding: 28px 34px; border-radius: 22px; background: #000000e0; box-shadow: 0 0 0 1px #ffffff24; display: grid; justify-items: center; gap: 6px; }
-      .lg-mid b { font-size: clamp(24px, 6vmin, 38px); font-weight: 600; letter-spacing: -.035em; line-height: 1.15; }
-      .lg-mid p { margin: 0; color: #a1a1a8; }
-      .lg-mid div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
-      .lg-mid div:empty, .lg [hidden] { display: none; }`);
+      .lg em { font-style: normal; visibility: hidden; }
+      .lg button { all: unset; box-sizing: border-box; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; ${CAP.box} ${CAP.dark}
+        height: 44px; min-width: 44px; padding: 0 15px; font: 600 15px/1 ${FONT}; color: #f5f5f7; white-space: nowrap; transition: transform .3s cubic-bezier(.3, 1.9, .5, 1), box-shadow .09s, filter .2s; }
+      .lg button.go { ${CAP.go} color: var(--on); }
+      .lg button:hover { filter: brightness(1.14); }
+      .lg button:active, .lg button.down { transform: translateY(5px); ${CAP.pressed} transition-duration: .05s; }
+      .lg:not(.lg-keys) .go:focus-visible { outline: none !important; }
+      .lg button:focus-visible { outline: 2px solid var(--mood); outline-offset: 5px; }
+      .lg button:disabled { opacity: .4; cursor: default; }
+      .lg-mid button { height: 54px; min-width: 54px; padding: 0 20px; font-size: 18px; }
+      .lg button i { font: 500 12px/1 ${FONT}; font-style: normal; opacity: .66; }
+      @media (pointer: coarse) { .lg button i { display: none; } }
+      .lg svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .lg svg .wave { opacity: 0; } .lg [aria-pressed=true] .wave { opacity: 1; animation: lg-wave 1.1s ease-in-out infinite; } .lg [aria-pressed=true] .wave + .wave { animation-delay: .18s; } .lg [aria-pressed=true] .mute { opacity: 0; }
+      @keyframes lg-wave { 50% { opacity: .35; transform: translateX(1px); } }
+      .lg-mid { position: absolute; left: 20px; right: 20px; bottom: max(9%, 84px); display: grid; justify-items: center; gap: 8px; text-shadow: 0 0 14px #000, 0 0 4px #000; }
+      .lg-mid button { text-shadow: none; }
+      .lg-mid b { font-size: clamp(34px, 8.6vmin, 80px); font-weight: 600; letter-spacing: -.045em; line-height: 1.08; text-wrap: balance; font-variant-numeric: tabular-nums; }
+      .lg-mid b.long { font-size: clamp(24px, 5.6vmin, 44px); }
+      .lg-mid b, .lg-mid p { justify-self: stretch; }
+      .lg-mid p { margin: 0; text-wrap: balance; color: #c7c7cd; }
+      .lg-mid .lg-meter { width: min(420px, 76vw); height: 44px; }
+      .lg-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 16px; }
+      .lg-row:empty, .lg [hidden] { display: none; }
+      @media (max-height: 460px) { .lg-mid { bottom: 24px; gap: 4px; } .lg-row { margin-top: 8px; } .lg-mid button { min-height: 46px; } }`);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   }
 
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const lum = (c) => c.reduce((s, v, i) => { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); }, 0);
   // It is always dark in here, whatever the page looks like.
-  const INK = "#f5f5f7", CAP = "#26262b", SIDE = "#121215", EDGE = "#47474e", WRONG = "#ff453a", RED = "#ff3830", ORANGE = "#ff9f40";
+  const INK = "#f5f5f7", RED = "#ff3830", ORANGE = "#ff9f40", AMBER = "#ffbe55";
 
-  const PAGE = ["Thank you for the notes on the second draft. I have read them twice and I agree with most of them,",
-    "although I still think the opening should stay short. Nobody reads a long opening. They look at the first",
-    "line, decide what kind of day it will be, and then skip to the part with the numbers. So let us give them",
-    "the numbers early, in plain words, and keep the rest for people who like to read. There are more of them",
-    "than you would expect. My sister, for example, reads the back of every box in the kitchen, and she has",
-    "opinions about commas. If you have time on Thursday, bring the printed copy and a pencil, not a pen.",
-    "Pens make people brave. We can sit by the window and take out one word from each line until it starts",
-    "to sound like somebody talking. That is usually when it is finished, or at least when it is time for lunch."];
+  // His mind, which is what the page is made of. n: how often he was poked. w: the word that was just fixed.
+  const THOUGHTS = {
+    furious: 'Stop. Clicking. Me.|NO.|Who does that.|I was RESTING.|Poke. Poke. Poke. POKE.|My eye. My actual eye.|Enough. Enough. Enough.|I had one job and it was peaceful.|Give me room.|Every. Single. Click.|NOT TODAY.|I am a face, not a doorbell.|This is my page now.|Red. Everything is red.|Try that on a printer.|Hands off.|I felt all of them.|Do I look like a button.|No more. No. More.|WHY.|I said last warning.|There was a warning. A LAST one.|Typos everywhere and he clicks ME.|Out. Of. Patience.|Fix the words. Leave the face.|I am calm. I AM CALM.|Loud thoughts. Very loud thoughts.|Not one more click.',
+    fuming: 'That was {n} clicks. I counted.|{n} times. In the eye.|Clicking is not a conversation.|I keep a list. It is long.|People knock, you know.|One poke is hello. {n} is a problem.|I was holding still. Politely.|Nobody pokes the save icon.|I could have been a paper clip. Quiet life.|Complaint number {n}. Same as the others.|My rim still hurts.|It says mascot, not punch bag.|I have a good side. You missed it.|What was the plan at click ten.|A stroke would have been nice. Just saying.|I am writing this down.|There is a scroll wheel. Use that.|Somewhere a button feels left out.|I blink for a living and get this.|The nerve. The absolute nerve.|This page used to be about writing.|Still counting. Still {n}.|I will remember this at spell check.|No apology yet. I looked.|Rude. Underline that.|I do not click your face.',
+    annoyed: 'Oh good, another flap.|Take your time. I only live here.|As per my last blink.|Lovely flying. Very pointy.|I am sure that was on purpose.|Kindly refer to my earlier sigh.|Per company policy, ouch.|No no, go on. I will hold the keys.|Fine. That word did look better.|I had plans. They involved a nap.|Noted. Filed. Ignored.|Thanks in advance for not poking me.|Is this what teamwork feels like.|Some of us have margins to keep.|Let us circle back to the poking.|I suppose that comma can stay.|Slightly less red. Do not celebrate.|Somebody read the manual.|I would clap but, no hands.|Regards. Just regards. Not warm ones.|That typo was mine. I liked it.|You missed a spot. Kidding. Mostly.|Impressive. In a small way.|I am not smiling. That is the light.|Please hold. Your calm is important to us.|All right. All right.',
+    calm: 'A comma is a small rest. I like that.|I wonder if it is raining somewhere.|Naps are just long blinks.|What was I angry about. Something round.|Clouds do not have deadlines.|The word cosy looks like it feels.|Tuesday is a soft day.|I could go for a semicolon; half a nap.|Some letters lean on each other.|Soup. That is the whole thought.|It is quiet between two words.|Rain is the sky typing slowly.|The letter o is mostly room.|I should water the footnotes.|Somewhere a kettle is nearly done.|A good margin is like a window.|Blankets are paragraphs for people.|I forgot the middle of this|Old paper smells like afternoon.|Maybe I was a cat once. In italics.|Three dots and nowhere to be...|Pencils get shorter by being useful.|My eyes are getting heavy. In a good way.|Snow is weather with good spacing.|A yawn is a vowel that got away.',
+    happy: 'You are all right, you know.|Stay as long as you like.|That was a lovely comma.|I kept your pointer warm.|Everything is spelled correctly. Everything.|Let us do nothing, together.|The light is nice in here.|I forgive the poking. Most of it.|You fix words. I fix coffee. In my head.|Good page. Good company.|Take the slow road home.|I like how you hold a sentence.|Nothing is due.|Your typing sounds like rain.|We should do this without the shouting.|Look, a whole line with no mistakes.|Be kind to your wrists.|I saved you the good spot by the margin.|You came back for the last word. Sweet.|Blue looks good on both of us.|Rest your hands a moment.|I will watch the spelling. You watch the sky.|There is always one more nice word.|Thank you for the quiet.|Write to someone today.|Lazy is just careful with the hurry taken out.',
+    sleepy: 'It is late for a page.|My lids weigh about a word each.|Fly slower. I am nearly asleep.|Yawn. Pardon. Yawn.|The lamp in the margin is still on.|One more line, then bed.|Night shift for commas.|The keys are colder at night.|I will rest one eye. Then the other.|Mind the moon.|Everyone else is offline.|Pillow is a word that works.|Quiet. The nouns are sleeping.|I could sleep on this rim.|The clock types so slowly now.|Tuck in the last sentence.|Warm milk, plain font.|Do not wake the capital letters.|We are the only light on.|Good night, top margin.|Good night, page number.|I dreamt I was a paragraph.|Hold on, I am drifting.|Stars are just full stops.|Close the book softly.',
+    dreamy: 'The page has no edges up here.|I think we passed the footnotes.|Everything is slightly round.|A whale made of adverbs. Wave.|The letters are humming.|We could land on that cloud. It is a Q.|My rim tastes like blue.|There goes a flock of apostrophes.|Down is only a suggestion.|I can see the back of the alphabet.|The sea is one long sentence.|Someone left the sky in italics.|If I blink we may be elsewhere.|That star is misspelled. I like it.|The wind knows shorthand.|We are inside a comma now.|Time is double spaced.|I found the word I lost in May.|Your hand is made of light.|The moon is an o with ambition.|Nobody has clicked here before.|Listen. The silence has a serif.|Every key is a small roof.|We could just keep going.|I hope this is not a draft.',
+    stand: 'I am fine.|I am NOT fine.|He did fix the words.|HE POKED ME.|It was only a few clicks.|It was {n}.|Let it go.|NEVER.|A nap would be good.|NAPS ARE FOR LATER.|He is trying.|I AM ALSO TRYING.|Breathe.|I DO NOT HAVE LUNGS.|One more word and I am done.|ONE MORE WORD AND I AM DONE.|Blue is nice.|RED IS FASTER.|We could just stop.|WE COULD ALSO NOT.|I kind of like him.|DO NOT WRITE THAT DOWN.|The page is nearly tidy.|MESS IT UP.|Soft thoughts. Soft thoughts.|LOUD THOUGHTS.|Is that a smile coming.|IT IS A CRAMP.',
+  };
+  const EVENTS = {
+    wee: 'Wee.|Careful. I bruise.|That one brushed my rim.|Close. Do it again.',
+    laugh: 'Ha.|Ha. Ha. Ha.|My sides. I have four of them.|Hehe. The key said ow.',
+    glad: '{w}. Lovely.|{w}, all tidy. Thank you.|You fixed {w}. My favourite.',
+    far: 'Look how far we are.|I have never been this high up the page.',
+    near: 'Close. I felt the draft of that.|That key almost had a new friend.|A hair. A single hair.',
+    loss: 'There it goes.|Gravity is on my side.|I told the keys to stand there.',
+    out: 'Out. He said out. To me.|There is a door. It is painted on.|Leaving is a strong word.',
+    long: 'You are still here. Hm.|This is going on longer than I planned.',
+    fixed: '{w}. Yes. Like that.|Someone fixed {w}. It was not me.|{w}, spelled properly. How dare it.',
+  };
+  const OMENS = {
+    wind: 'It is getting stuffy in here.',
+    squeeze: 'Those stacks look too far apart.',
+    swap: 'Maybe I will correct one myself.',
+    blink: 'My eyes are tired.',
+    warn: 'I should put up a notice.',
+  };
+  const BIG = {
+    furious: 'NO|STOP|WHY|OUT',
+    fuming: 'again|really|{n}|ow',
+    annoyed: 'fine|noted|sigh|sure',
+    calm: 'hm|rain|nap|soup',
+    happy: 'yes|stay|warm|good', sleepy: 'zz|shh|dim|late', dreamy: 'oh|blue|float|moon',
+    stand: 'yes|NO|maybe|NEVER',
+  };
   const TYPOS = [["teh", "the"], ["thier", "their"], ["wich", "which"], ["freind", "friend"], ["recieve", "receive"], ["alot", "a lot"], ["becuase", "because"], ["wierd", "weird"],
     ["adress", "address"], ["untill", "until"], ["tommorow", "tomorrow"], ["definately", "definitely"], ["seperate", "separate"], ["dont", "don't"], ["realy", "really"], ["beleive", "believe"]];
   const STACKS = ["SORRY", "LATER", "MAYBE", "TYPING", "DRAFT", "REPLY", "OOPS", "QWERTY", "PLEASE", "SHIFT", "ESCAPE", "COMMA"];
-  const HIT = [(k) => `You hit the ${k} key.`, (k) => `${k}. Of all the keys.`, (k) => `The ${k} key was there the whole time.`];
+  const HIT = [(k) => `The ${k} key got you.`, (k) => `${k}. Of all the keys.`, (k) => `The ${k} key was there the whole time.`];
   const FELL = ["You fell off the page.", "That was the bottom margin."];
   const DECOYS = ["the", "their", "which", "friend", "receive", "because", "weird", "until", "really", "don't", "address", "believe"];
-  const WARNINGS = ["Warning: you are the typo.", "Low on ink. And on luck.", "Unsaved changes: you.", "This page cannot find its cursor."];
+  const WARNINGS = ["Warning: your pointer likes me more.", "Low on ink. And on luck.", "Unsaved changes: all of them.", "This page wants a word."];
   const VOICE = {
-    in: ["You like clicking. Fine. Now you are the cursor.", "You wanted my attention. You are in it."],
+    in: ["You like clicking. Fine. Give me that.", "Mine now. Let us see how it likes being poked."],
     again: ["Again. I have all day.", "Take your time. I live here.", "That was quick."],
     wind: ["Mind the draft.", "Is it windy in here?"], squeeze: ["Too wide.", "Let me close that."], blink: ["I need to rest my eyes."],
     swap: ["Fixed that one for you.", "I corrected it."], warn: ["Read this. Carefully."], hold: ["Go on, then.", "After you."],
-    decoy: ["That one was correct.", "There was nothing wrong with it."], left: ["You missed one."], cool: ["Hm. That is better.", "Less red. I noticed."],
-    win: ["Okay. I feel better."], worse: ["Again. But worse."], bye: ["Leaving. Typical.", "Fine. Go."],
+    feint: ["Or maybe not.", "Changed my mind."], stand: ["No. Not yet."], slow: ["Playing safe. I noticed."],
+    decoy: ["That one was correct.", "There was nothing wrong with it."], cool: ["Hm. That is better.", "Less red. I noticed."],
+    win: ["Here. Be nice."], worse: ["Again. But worse."], bye: ["Leaving. Typical.", "Fine. Take it."],
   };
-
   const LAUGH = ["Ha. That was my fault.", "Worth it.", "I meant to do that.", "Ow. Again?"];
+  const CLOSE = [[15, "Not even warm."], [35, "Barely."], [60, "Getting somewhere."], [80, "So close."], [101, "That one hurt."]];
 
-  // World units: the caret is 34 tall, he is 54 across. Everything is tuned in these and scaled to the screen.
+  // World units: the pointer is about 36 long, he is 54 across. Everything is tuned in these and scaled to the screen.
   // His temper, 1 to 0, makes everything faster and twitchier. Every round is a notch harder.
-  const COL = 66, KEY = 54, TALL = 34, SIZE = 54, STEP = 1 / 120, TELL = .55;
-  const speedOf = (heat, round) => (188 + 54 * heat) * (1 + Math.min(round - 1, 6) * .045);
-  const gravityOf = (heat) => 1420 + 330 * heat, flapOf = (heat) => -418 - 62 * heat;
-  const gapOf = (round) => Math.max(150, 184 - (round - 1) * 7), swayOf = (round) => Math.min(34, (round - 1) * 9);
+  const COL = 66, KEY = 54, SIZE = 54, STEP = 1 / 120, TELL = .55, TURN = .4; // TURN: how long a feint shows the wrong tell before the real one
+  const speedOf = (heat, round) => (190 + 40 * heat) * (1 + Math.min(round - 1, 6) * .04);
+  const gravityOf = (heat) => 1420 + 260 * heat, flapOf = (heat) => -412 - 44 * heat;
+  const gapOf = (round) => Math.max(160, 208 - (round - 1) * 9), swayOf = (round) => Math.min(30, (round - 1) * 8);
   // The flight is the easy one: no tricks, wide gaps, and it only speeds up as you go.
   const flightGap = (n) => Math.max(170, 228 - n * 1.6), flightSpeed = (n) => Math.min(265, 186 + n * 2.3), flightPitch = (n) => 285 + Math.min(n, 30) * 1.6;
-  const PITCH = 318, SHUT = 126; // the narrowest a stack is ever slid to
-  const COOL = { typo: 8, gap: 2 }, HEAT = { near: 3, left: 5, decoy: 10 };
-  // His tricks, in the order he brings them in. Each starts with a tell in his eyes that lasts TELL seconds.
+  const PITCH = 318, SHUT = 140; // the narrowest a stack is ever slid to
+  const COOL = { typo: 3.05, gap: .55 }, HEAT = { near: 1.5, left: 2.5, decoy: 6, safe: .7 }; // hundredths; safe: per second without fixing anything
+  // His tricks, in the order he brings them in. Each starts with a tell in his eyes.
   const TRICKS = ["wind", "squeeze", "swap", "blink", "warn"];
+
+  const REST = -1.96; // how a pointer sits on a screen: tip up and a little to the left
+  let pokes = 0; // how often he was clicked, all told
+  let hand = null; // where the real pointer, or the last finger, is
 
   function open({ color, from, done, fly = false } = {}) {
     if (api.now) return api.now;
@@ -101,48 +163,62 @@ var LazyGame = (() => {
     const hex = color?.() ?? LazyFace.DEFAULT_COLOR, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fill = /^#4da3ff$/i.test(hex) ? "#006fee" : hex, on2 = 1.05 / (lum(rgb(fill)) + .05) >= 4.5 ? "#ffffff" : "#000000";
     const back = document.activeElement;
+    let keys = !!back?.matches?.(":focus-visible"); // a focus ring on the way out only for someone who plays by keyboard
     const dlg = make("dialog", "lg"), canvas = make("canvas"), ctx = canvas.getContext("2d");
-    const ui = make("div", "lg-ui"), hud = make("div", "lg-hud"), meter = make("div", "lg-meter"), level = make("i"), when = make("span"), bar = make("div", "lg-bar"), mid = make("div", "lg-mid"), title = make("b"), note = make("p"), row = make("div");
-    const sound = make("button", "", "Sound off"), shut = make("button", "", "Let me out"), live = make("p"), voice = make("div", "lg-voice"), scoreEl = make("div", "lg-score");
+    const ui = make("div", "lg-ui"), hud = make("div", "lg-hud"), meter = make("div", "lg-meter"), when = make("span"), bar = make("div", "lg-bar");
+    const mid = make("div", "lg-mid"), title = make("b"), replay = make("div", "lg-meter"), note = make("p"), row = make("div", "lg-row");
+    const sound = make("button"), shut = make("button", "", "Let me out"), plain = make("button", "plain", "Close"), truth = make("small", "", matchMedia("(pointer: coarse)").matches ? "Hold to really leave" : "Esc really leaves"), exit = make("div", "lg-exit"), live = make("p"), voice = make("div", "lg-voice"), scoreEl = make("div", "lg-score");
     dlg.setAttribute("aria-label", "The mascot's page: a small game");
     canvas.tabIndex = -1;
-    canvas.setAttribute("aria-label", "You are the text cursor. Press Space, Up, click or tap to fly. Fix typos to calm him down. Escape leaves.");
+    canvas.setAttribute("aria-label", "He has your mouse pointer. Press Space, Up, click or tap to fly. Fix typos to calm him down. Escape leaves.");
     canvas.setAttribute("role", "img");
     sound.setAttribute("aria-pressed", "false");
     live.setAttribute("role", "status");
     live.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)";
+    for (const e of [voice, title, note]) e.setAttribute("aria-hidden", "true"); // they are typed out; the status line has them whole
     dlg.style.setProperty("--fill", fill);
     dlg.style.setProperty("--on", on2);
-    for (const b of [sound, shut]) b.type = "button";
-    meter.append(level);
+    dlg.style.setProperty("--lip", fill === "#006fee" ? "#00469a" : `rgb(${mixed(rgb(fill), [0, 0, 0], .4).join()})`);
+    for (const b of [sound, shut, plain]) b.type = "button";
+    shut.tabIndex = -1; shut.setAttribute("aria-hidden", "true"); // his joke; "Close" is the same thing without it
+    exit.append(shut, truth);
+    const NS = "http://www.w3.org/2000/svg", icon = document.createElementNS(NS, "svg");
+    icon.setAttribute("viewBox", "0 0 20 20"); icon.setAttribute("aria-hidden", "true");
+    for (const [d, cls] of [["M3 7.8v4.4h2.8L10 15.500V4.500L5.8 7.800z", ""], ["M12.8 7.600a3.4 3.4 0 0 1 0 4.8", "wave"], ["M15 5.400a6.5 6.5 0 0 1 0 9.2", "wave"], ["m13 8 4 4M17 8l-4 4", "mute"]]) { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); if (cls) p.setAttribute("class", cls); icon.append(p); }
+    sound.append(icon);
+    sound.setAttribute("aria-label", "Sound");
     hud.append(meter, when, scoreEl);
-    bar.append(sound, shut);
-    mid.append(title, note, row);
+    bar.append(plain, sound, exit);
+    mid.append(title, replay, note, row);
     ui.append(hud, voice, mid, bar);
     dlg.append(canvas, ui, live);
     document.body.append(dlg);
 
-    let k = 1, W = 0, H = 0, dpr = 1, page, sprites = new Map(), eyes = new Map();
-    let mode = "enter", t = 0, last = 0, acc = 0, frame = 0, clock = 0, veil = 0, paused = false, told = "", won = false, shake = 0, stop = 0, scroll = 0, plan, cols = [], words = [], glyphs = [];
-    let best = stored(BEST), top = +stored(SCORE) || 0, score = 0, passed = 0, run = 0, shield = 0, safe = 0, bits = [], path = null, spoke = 0, shown = "", trick = null, nextTrick = 0, lastTrick = "", tricks = 0, dark = 0, push = 1, strip = null, coolSaid = false;
+    let k = 1, W = 0, H = 0, TOP = 0, LOW = 0, dpr = 1, rows = [], big = [], mind = "", decks = {}, warm = [], sprites = new Map(), eyes = new Map();
+    let mode = "enter", t = 0, last = 0, acc = 0, frame = 0, clock = 0, veil = 0, paused = false, told = "", won = false, shake = 0, stop = 0, scroll = 0, cam = 0, plan;
+    let cols = [], words = [], bits = [], rings = [], acts = [], page = null, path = null, born = 0, fade = 1, typing = [], lit = "", replayed = 0, hot = 1, hover = null, queued = false;
+    let best = stored(BEST), top = +stored(SCORE) || 0, score = 0, passed = 0, run = 0, shield = 0, safe = 0, spoke = 0, shown = "";
+    let last2 = "", nextTrick = 0, lastTrick = "", tricks = 0, dark = 0, push = 1, strip = null, coolSaid = false, stood = false, idle = 0, slowSaid = false, longed = false, omen = null;
     const G = { heat: 1, round: 1, time: 0, lock: false }; // lock: tests hold his temper still
-    const me = { x: 0, y: 0, v: 0, a: 0, sq: 0, sv: 0, py: 0, trail: [] };
+    // You, a mouse pointer. turn: where it points, 0 is right. d: the tail, swinging on a spring. form: "" or "text" for a blink over a typo.
+    const me = { x: 0, y: 0, py: 0, v: 0, a: 0, sq: 0, sv: 0, turn: REST, lit: 0, d: { x: 0, y: 0, vx: 0, vy: 0 }, text: 0, ghosts: [], next: 0, down: null };
     // His eyes: where they look, how far each is open, how bright. Springs, except where a trick takes over.
-    const eye = { x: 0, y: 0, l: 1, r: 1, glow: 0, mood: "meltdown", was: "meltdown", mix: 1, hop: 0, blink: 3 };
+    const eye = { x: 0, y: 0, l: 1, r: 1, glow: 0, mood: "meltdown", was: "meltdown", mix: 1, hop: 0, blink: 3, lean: 1, tint: rgb(RED) };
     if (!best?.round) best = null;
     const boxed = fly; // he starts in his box and goes back to it, instead of dropping in from above
-    let R = 12, HALF = TALL / 2; // hit circle and half height of whoever is flying
+    let R = 12, HALF = 16; // hit circle and half height of whoever is flying
 
-    // sound: off until asked for
+    // sound: off until asked for, and quiet
     let audio = null;
-    const beep = (f, to, len, type = "triangle", vol = .12) => {
+    const beep = (f, to, len, type = "sine", vol = .05, wait = 0) => {
       if (!audio) return;
-      const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime;
+      const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + wait;
       o.type = type;
       o.frequency.setValueAtTime(f, at);
       o.frequency.exponentialRampToValueAtTime(to, at + len);
-      g.gain.setValueAtTime(vol, at);
-      g.gain.exponentialRampToValueAtTime(.001, at + len);
+      g.gain.setValueAtTime(.0001, at);
+      g.gain.exponentialRampToValueAtTime(vol, at + .008);
+      g.gain.exponentialRampToValueAtTime(.0001, at + len);
       o.connect(g).connect(audio.destination);
       o.start(at);
       o.stop(at + len);
@@ -157,38 +233,59 @@ var LazyGame = (() => {
       paint(g);
       return Object.assign(c, { w: c.width / scale, h: c.height / scale });
     }
-    const cached = (id, w, h, paint) => sprites.get(id) ?? sprites.set(id, bitmap(w, h, paint)).get(id);
-    const keycap = (label, lit) => cached(label + lit, COL, KEY, (g) => { // lit: 1 passed, 2 he is about to move it
+    const cached = (id, w, h, paint, scale) => sprites.get(id) ?? sprites.set(id, bitmap(w, h, paint, scale)).get(id);
+    const keycap = (label, lit) => cached(label + lit, COL, KEY, (g) => { // lit: 1 passed, 2 and 3 he is about to move it down or up
       const box = (x, y, w, h, r, c) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); };
-      const c = lit === 1 ? fill : lit === 2 ? "#8f1712" : CAP;
-      box(1, 2, COL - 2, KEY - 3, 11, SIDE);
-      const dy = lit === 1 ? 4 : 1;
-      box(1, dy, COL - 2, KEY - 9, 11, lit ? c : EDGE);
-      box(2.2, dy + 1.2, COL - 4.4, KEY - 11.4, 10, c);
-      g.fillStyle = lit === 1 ? on2 : INK;
-      g.font = `600 19px ${FONT}`;
+      const base = rgb(lit === 1 ? fill : lit ? "#a81d16" : "#1d1e25"), dy = lit === 1 ? 4 : 1, tone = (m) => `rgb(${mixed(base, m > 0 ? [255, 255, 255] : [0, 0, 0], Math.abs(m)).join()})`;
+      const down = (a, b, y0, y1) => { const l = g.createLinearGradient(0, y0, 0, y1); l.addColorStop(0, a); l.addColorStop(1, b); return l; };
+      box(1, 3, COL - 2, KEY - 4, 11, tone(-.62));
+      box(1, dy, COL - 2, KEY - 9, 11, down(tone(.38), tone(-.25), dy, dy + KEY - 9)); // the lit edge
+      box(2.2, dy + 1.3, COL - 4.4, KEY - 11.6, 10, down(tone(.07), tone(-.12), dy, dy + KEY - 9));
+      g.fillStyle = lit === 1 ? on2 : lit ? INK : "#aeb0bb";
+      g.font = `600 ${lit > 1 ? 24 : 19}px ${FONT}`;
       g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(label, COL / 2, dy + (KEY - 9) / 2 + 1);
-    });
-    const caret = () => cached("caret", 60, 70, (g) => {
-      const l = g.createRadialGradient(30, 35, 0, 30, 35, 30), c = rgb(hex).join();
-      l.addColorStop(0, `rgba(${c},.55)`); l.addColorStop(1, `rgba(${c},0)`);
-      g.fillStyle = l; g.fillRect(0, 0, 60, 70);
-      g.fillStyle = hex;
-      g.beginPath(); g.roundRect(27, 35 - TALL / 2, 6, TALL, 3); g.fill();
+      g.fillText(lit > 1 ? (lit === 2 ? "\u2193" : "\u2191") : label, COL / 2, dy + (KEY - 9) / 2 + 1);
     });
     const him = (mood) => cached("him" + mood, SIZE, SIZE, (g) => LazyFace.drawPose(g, SIZE / 2, SIZE / 2, SIZE, { color: hex, mood }));
-    // Only the eyes, cut out of his face. Two sizes of screen pixel are never needed: they are large and soft.
+    const lamp = (c) => cached("lamp" + c, 64, 64, (g) => { // his light on everything near him
+      const l = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      l.addColorStop(0, `rgba(${c},.55)`); l.addColorStop(.5, `rgba(${c},.2)`); l.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = l; g.fillRect(0, 0, 64, 64);
+    }, 1);
+    // Only the eyes, cut out of his face: a solid shape with a little depth, and a halo that fades to nothing.
+    const PAD = 60;
     function look(mood) {
-      if (!eyes.has(mood)) eyes.set(mood, bitmap(200, 148, (g) => {
-        g.beginPath(); g.rect(0, 0, 200, 148); g.clip();
-        LazyFace.drawPose(g, 100, 72, 256, { color: mood === "annoyed" ? ORANGE : hex, mood });
-      }, Math.min(5, size() / 256 * k * dpr)));
-      return eyes.get(mood);
+      if (eyes.has(mood)) return eyes.get(mood);
+      const scale = Math.min(4, size() / 256 * k * dpr), w = 200, h = 148;
+      const flat = bitmap(w, h, (g) => { g.beginPath(); g.rect(0, 0, w, h); g.clip(); LazyFace.drawPose(g, 100, 72, 256, { color: mood === "annoyed" ? ORANGE : hex, mood }); }, scale);
+      const g = flat.getContext("2d"), px = g.getImageData(0, 0, flat.width, flat.height), d = px.data;
+      let high = 0;
+      for (let i = 0; i < d.length; i += 4) high = Math.max(high, d[i] + d[i + 1] + d[i + 2]);
+      let tone = null;
+      for (let i = 0; i < d.length && !tone; i += 4) if (d[i] + d[i + 1] + d[i + 2] >= high - 2) tone = [d[i], d[i + 1], d[i + 2]];
+      for (let i = 0; i < d.length; i += 4) { // anything darker than the eye itself is not the eye
+        d[i + 3] = clamp(((d[i] + d[i + 1] + d[i + 2]) / high - .46) / .48, 0, 1) * 255;
+        d[i] = tone[0]; d[i + 1] = tone[1]; d[i + 2] = tone[2];
+      }
+      g.putImageData(px, 0, 0);
+      g.setTransform(scale, 0, 0, scale, 0, 0);
+      g.globalCompositeOperation = "source-atop";
+      const l = g.createLinearGradient(0, 24, 0, 128);
+      l.addColorStop(0, "#ffffff24"); l.addColorStop(.4, "#fff0"); l.addColorStop(1, "#00000059");
+      g.fillStyle = l; g.fillRect(0, 0, w, h);
+      const halo = bitmap(w + PAD * 2, h + PAD * 2, (g) => {
+        g.shadowColor = `rgb(${tone.join()})`;
+        for (const [blur, a] of [[52, .5], [24, .4], [9, .45]]) { g.shadowBlur = blur * scale * .5; g.globalAlpha = a; g.drawImage(flat, PAD, PAD, w, h); }
+      }, scale * .5);
+      const solid = bitmap(w, h, (g) => { for (const x of [0, 100]) g.drawImage(flat, x * scale, 0, 100 * scale, flat.height, x + 1.5, 2, 97, h - 4); g.globalCompositeOperation = "source-in"; g.fillStyle = "#000"; g.fillRect(0, 0, w, h); }, scale * .5);
+      const all = { flat, halo, solid };
+      eyes.set(mood, all);
+      return all;
     }
     const size = () => Math.min(W * 1.2, H * 1.25);
     const moodNow = () => (G.heat > .72 ? "furious" : G.heat > .46 ? "fuming" : G.heat > .22 ? "annoyed" : G.heat > 0 ? "idle" : "happy");
-    const colorNow = () => (G.heat > .46 ? RED : G.heat > .22 ? ORANGE : hex);
+    const colorNow = () => (fly ? hex : G.heat > .46 ? RED : G.heat > .22 ? ORANGE : hex);
+    const hide = () => dlg.classList.toggle("lg-keys", keys) | dlg.classList.toggle("taken", !paused && mode !== "over" && mode !== "won" && mode !== "fall"); // the real pointer is only away while he has it
     function feel(mood) {
       if (mood === eye.mood) return;
       eye.was = eye.mood; eye.mood = mood; eye.mix = 0;
@@ -200,54 +297,164 @@ var LazyGame = (() => {
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       k = Math.min(h / 600, w / 420);
       W = w / k; H = h / k;
+      TOP = (h > w ? 88 : 64) / k; LOW = (h < 460 ? 46 : 62) / k; // the lines of type at the top and bottom keep their own room
       sprites = new Map(); eyes = new Map();
-      page = bitmap(1180, H, (g) => {
-        g.fillStyle = "#000"; g.fillRect(0, 0, 1181, H + 1);
-        g.fillStyle = "#161619"; g.font = `500 25px ${FONT}`; g.textBaseline = "middle";
-        for (let y = 34, i = 0; y < H + 20; y += 50, i++) {
-          const line = PAGE[i % PAGE.length] + " ", w = g.measureText(line).width;
-          g.save(); g.scale(1180 / w, 1); g.fillText(line, 0, y); g.restore(); // one line is exactly one tile, so it repeats without a seam
-        }
-      });
+      settleIn();
       if (was && was !== H) {
         const f = H / was;
         me.y *= f; me.py = me.y;
-        for (const c of cols) c.y = clamp(c.y * f, c.gap / 2 + 40, H - c.gap / 2 - 40);
+        for (const c of cols) c.y = c.mid = clamp(c.mid * f, c.gap / 2 + TOP, H - c.gap / 2 - LOW);
         for (const o of words) o.y *= f;
       }
       const x = Math.min(W * (W < 600 ? .2 : .3), 280), dx = x - me.x; // everything keeps its distance to you
       for (const o of [...cols, ...words]) o.x += dx;
       if (plan) plan.x += dx;
       me.x = x;
-      if (Math.abs(W - wide) + Math.abs(H - was) > 30) pause(true);
+      if (wide && Math.abs(W - wide) + Math.abs(H - was) > 30) pause(true);
     }
 
     function clear() {
-      cols = []; words = []; bits = []; strip = trick = null;
-      score = passed = run = shield = safe = 0;
-      R = fly ? 17 : 12; HALF = fly ? SIZE / 2 : TALL / 2;
-      meter.hidden = when.hidden = fly; scoreEl.hidden = !fly;
-      me.mood = "happy";
-      nextTrick = 4.5; tricks = 0; dark = 0; push = 1; coolSaid = false;
+      cols = []; words = []; bits = bits.filter((b) => b.key); rings = []; acts = []; strip = null;
+      fade = 1;
+      score = passed = run = shield = safe = idle = 0;
+      R = fly ? 17 : 12; HALF = fly ? SIZE / 2 : 16;
+      meter.hidden = when.hidden = fly; scoreEl.hidden = !fly; shown = "";
+      nextTrick = 2.4; tricks = 0; dark = 0; push = 1; coolSaid = stood = slowSaid = longed = false; omen = null;
       Object.assign(G, { heat: 1, time: 0 });
-      Object.assign(me, { y: H * .45, py: H * .45, v: 0, a: 0, trail: [] });
-      plan = { x: me.x + 480, y: H / 2, n: 0 };
+      Object.assign(me, { y: H * .45, py: H * .45, v: 0, a: 0, lit: 0, text: 0, ghosts: [], down: null });
+      plan = { x: me.x + 440, y: H / 2, n: 0 };
       if (!fly) feel("furious");
+      hud.style.opacity = "";
       show();
     }
     function show() {
       if (fly) { if (scoreEl.textContent !== String(score)) scoreEl.textContent = score; return; }
-      level.style.transform = `scaleX(${G.heat})`;
-      level.style.background = colorNow();
       const s = `Round ${G.round} \u00b7 ${Math.floor(G.time)} s`;
       if (s !== shown) when.textContent = shown = s;
     }
+    // Lines are typed out. What is still to come keeps its place, so nothing moves while it is written.
+    function type(el, text, pace = 46) {
+      typing = typing.filter((q) => q.el !== el);
+      if (calm) { el.textContent = text; return; }
+      const a = make("span"), b = make("em", "", text);
+      el.replaceChildren(a, b);
+      typing.push({ el, a, b, text, n: 0, pace });
+    }
+    function write(dt) {
+      typing = typing.filter((q) => {
+        q.n += dt * q.pace;
+        const n = Math.floor(q.n);
+        q.a.textContent = q.text.slice(0, n); q.b.textContent = q.text.slice(n);
+        return n < q.text.length;
+      });
+    }
     function speak(kind, ms = 2100) {
-      voice.textContent = pick(VOICE[kind]);
-      voice.style.color = G.heat > .46 ? "#ff8a83" : INK;
+      const text = pick(VOICE[kind]);
+      type(voice, text);
+      voice.style.color = G.heat > .46 ? "#ff9a94" : INK;
       voice.classList.add("on");
-      live.textContent = voice.textContent;
+      live.textContent = text;
       spoke = clock + ms / 1000;
+    }
+
+    // ---- his thoughts, behind everything ----
+    // Rows of lines, each line one cached picture. A change of mood starts at his eyes and runs outwards: inside the front
+    // the new line is already there, outside it the old one still is, and the front itself is letters being replaced.
+    const LOOKS = { // ink, weight, size, letter spacing, tilt in radians
+      furious: ["#36100d", 800, 27, -1.2, .034], fuming: ["#32110c", 700, 25, -.6, .018], annoyed: ["#2e1f0c", 500, 25, 0, .006],
+      calm: ["#18222e", 400, 26, 1.1, 0], sleepy: ["#1b2336", 400, 26, 1.4, 0], dreamy: ["#2a2140", 400, 28, 1.8, .01], happy: [`rgb(${mixed([10, 14, 20], rgb(hex), .3).join()})`, 500, 27, .3, 0], stand: ["", 600, 26, 0, .012] };
+    const late = [22, 23, 0, 1, 2, 3, 4, 5].includes(new Date().getHours());
+    const nowMind = () => (fly && passed > 26 ? "dreamy" : fly && passed > (late ? 3 : 12) ? "sleepy" : fly || ["win", "shrink"].includes(mode) ? "happy" : stood ? "stand" : G.heat > .72 ? "furious" : G.heat > .46 ? "fuming" : G.heat > .22 ? "annoyed" : "calm");
+    const told2 = (text, w = "") => text.replaceAll("{n}", Math.max(pokes, 3)).replaceAll("{w}", w);
+    function thought() { // no line twice until all have been used
+      const deck = (decks[mind] ??= []);
+      if (!deck.length) deck.push(...THOUGHTS[mind].split("|").sort(() => Math.random() - .5));
+      return told2(deck.pop());
+    }
+    function written(text) {
+      let [ink, weight, size, gap, tilt] = LOOKS[mind];
+      if (!ink) ink = text === text.toUpperCase() ? LOOKS.furious[0] : LOOKS.calm[0];
+      const angry = mind === "furious", caps = angry && Math.random() < .35, words = caps ? text.toUpperCase() : text, font = `${weight} ${size}px ${FONT}`;
+      const put = (g) => { g.font = font; if ("letterSpacing" in g) g.letterSpacing = `${gap}px`; };
+      put(ctx);
+      const w = ctx.measureText(words).width;
+      if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+      const img = bitmap(w + 24, 56, (g) => {
+        put(g);
+        g.fillStyle = g.strokeStyle = ink; g.textBaseline = "middle";
+        g.translate(12, 28); g.rotate((Math.random() - .5) * 2 * Math.min(tilt, 34 / w));
+        g.fillText(words, 0, 0);
+        if (angry && Math.random() < .3 && words.includes(" ")) { // struck out
+          const parts = words.split(" "), i = Math.floor(Math.random() * parts.length), from = g.measureText(parts.slice(0, i).join(" ") + (i ? " " : "")).width;
+          g.lineWidth = 3.4; g.beginPath(); g.moveTo(from - 3, 2); g.lineTo(from + g.measureText(parts[i]).width + 3, -2); g.stroke();
+        }
+      });
+      return { img, w: img.w + 34 };
+    }
+    const fillRow = (row, x = rand(-260, -20)) => { const set = []; while (x < W + 40) { const line = written(row.queue?.shift() ?? thought()); set.push({ ...line, x }); x += line.w; } return set; };
+    function settleIn() {
+      mind = nowMind();
+      rows = []; big = [];
+      for (let y = TOP + 26; y < H + 10; y += 66) { const row = { y, rate: rand(.8, 1.2), old: null, t: 0, x: 0 }; row.set = fillRow(row); rows.push(row); }
+      loom();
+    }
+    function loom() { // two or three enormous, very faint words, further away
+      const list = BIG[mind].split("|");
+      big = [.24, .62, .9].map((f, i) => {
+        const text = told2(list[i % list.length]), px = 210;
+        ctx.font = `800 ${px}px ${FONT}`;
+        const w = ctx.measureText(text).width;
+        return { x: W * f - w / 2, y: H * [.3, .66, .36][i], w, img: bitmap(w + 20, px * 1.3, (g) => { g.font = `800 ${px}px ${FONT}`; g.textBaseline = "middle"; g.fillStyle = LOOKS[mind][0] || LOOKS.calm[0]; g.fillText(text, 10, px * .65); }, k * dpr * .35) };
+      });
+    }
+    function rewrite(row, x, wait, set) {
+      row.old = row.set; row.set = set ?? fillRow(row); row.t = -wait; row.x = x;
+    }
+    // An event writes itself into the row nearest to where it happened.
+    function remark(kind, w) {
+      if (calm || !rows.length) return;
+      const free = rows.filter((r) => !r.old && r.y > TOP + 20 && r.y < H - 20), row = free.sort((a, b) => Math.abs(a.y - me.y - 40) - Math.abs(b.y - me.y - 40))[Math.floor(rand(0, 2))];
+      if (!row) return;
+      const line = written(told2(pick((EVENTS[kind] ?? OMENS[kind]).split("|")), w)), x = clamp(me.x + 40, 20, Math.max(20, W - line.w));
+      const before = written(thought()), set = [{ ...before, x: x - before.w }, { ...line, x }];
+      let end = x + line.w;
+      while (end < W + 40) { const next = written(thought()); set.push({ ...next, x: end }); end += next.w; }
+      rewrite(row, me.x, 0, set);
+    }
+    function think(h) {
+      const want = nowMind();
+      if (want !== mind && !rows.some((r) => r.old)) {
+        mind = want;
+        for (const r of rows) calm ? (r.set = fillRow(r)) : rewrite(r, W / 2 + eye.x, Math.abs(r.y - H / 2) / 900);
+        loom();
+      }
+      const pace = calm ? 0 : { furious: 34, fuming: 28, annoyed: 22, calm: 13, happy: 12, sleepy: 9, dreamy: 10, stand: 30 }[mind];
+      for (const r of rows) {
+        for (const set of [r.set, r.old]) if (set) for (const i of set) i.x -= pace * r.rate * push * h;
+        if (r.set[0]?.x + r.set[0]?.w < -20) r.set.shift();
+        const end = r.set.at(-1);
+        if (end.x + end.w < W + 30) r.set.push({ ...written(thought()), x: end.x + end.w });
+        if (r.old && (r.t += h) * 1500 > W) r.old = null;
+      }
+      for (const b of big) { b.x -= pace * .3 * h; if (b.x + b.w < 0) b.x = W + rand(0, 60); }
+    }
+    function mindscape() {
+      ctx.fillStyle = "#000"; ctx.fillRect(-60, -60, W + 120, H + 120);
+      ctx.globalAlpha = .34 * Math.min(1, born += .02);
+      for (const b of big) ctx.drawImage(b.img, b.x, b.y - b.img.h / 2, b.img.w, b.img.h);
+      ctx.globalAlpha = 1;
+      const shiver = !calm && mind === "furious" ? .9 : 0;
+      for (const r of rows) {
+        const y = r.y - 28 + (shiver ? Math.sin(clock * 47 + r.y) * shiver : 0), line = (set) => { for (const i of set) if (i.x < W) ctx.drawImage(i.img, i.x, y, i.img.w, i.img.h); };
+        if (!r.old) { line(r.set); continue; }
+        const reach = Math.max(0, r.t) * 1500, a = r.x - reach, b = r.x + reach;
+        ctx.save(); ctx.beginPath(); ctx.rect(-10, y, a + 10, 56); ctx.rect(b, y, W + 10 - b, 56); if (a > -10 || b < W) { ctx.clip(); line(r.old); } ctx.restore();
+        if (r.t <= 0) continue;
+        ctx.save(); ctx.beginPath(); ctx.rect(a, y, b - a, 56); ctx.clip(); line(r.set); ctx.restore();
+        ctx.font = `700 24px ${FONT}`; ctx.fillStyle = colorNow(); ctx.textBaseline = "middle"; ctx.textAlign = "center"; ctx.globalAlpha = .5;
+        for (const [x, d] of [[a, 1], [b, -1]]) for (let i = 0; i < 3; i++) { ctx.globalAlpha = .5 - i * .15; ctx.fillText("aeinorstuy"[Math.floor(rand(0, 10))], x + d * i * 17, r.y); }
+        ctx.globalAlpha = 1;
+      }
     }
 
     // Columns are planned one at a time. The next gap is never further up or down than you can travel in the time between them,
@@ -255,12 +462,15 @@ var LazyGame = (() => {
     function extend() {
       while (plan.x < W + 80) {
         const n = plan.n++, gap = fly ? flightGap(n) : gapOf(G.round), sway = calm || fly ? 0 : swayOf(G.round), pitch = fly ? flightPitch(n) : PITCH;
-        const reach = Math.min(120 + n * 6, (pitch - COL - 40) / (fly ? flightSpeed(n) : speedOf(1, G.round)) * 250) - sway;
-        const lo = gap / 2 + sway + 46, hi = H - gap / 2 - sway - 46, y = clamp(plan.y + rand(-reach, reach), lo, hi);
+        const reach = Math.min(fly ? 110 + n * 5 : 150 + n * 6, (pitch - COL - 40) / (fly ? flightSpeed(n) : speedOf(1, G.round)) * 250) - sway;
+        const lo = gap / 2 + sway + TOP, hi = Math.max(lo, H - gap / 2 - sway - LOW), turn = fly ? rand(-reach, reach) : (Math.random() < .5 ? -1 : 1) * reach * rand(.45, 1);
+        let y = clamp(plan.y + turn, lo, hi);
+        if (!fly && Math.abs(y - plan.y) < reach * .35) y = clamp(plan.y - turn, lo, hi); // no resting on the edge: he wants you to move
         cols.push({ x: plan.x, y, mid: y, gap, sway, phase: rand(0, 6), name: pick(STACKS), lit: 0, in: plan.x < W && !calm ? 0 : 1, near: 99 });
-        if (n > 0 && Math.random() < (fly ? .72 : .84)) { // a word between two columns, near the line you would fly anyway
-          const lie = !fly && G.round > 1 && Math.random() < Math.min(.34, .12 + G.round * .05), [bad, good] = lie ? [pick(DECOYS)] : pick(TYPOS);
-          words.push({ x: plan.x - pitch / 2 + COL / 2, y: clamp((plan.y + y) / 2 + rand(-58, 58), 60, H - 60), bad, good, lie, t: rand(0, 6), w: 0, fixed: 0, flip: 1 });
+        if (n > 0 && Math.random() < (fly ? .72 : .92)) { // a word between two columns; his are on the dangerous line, just off the way through
+          const lie = !fly && Math.random() < Math.min(.4, .1 + G.round * .06), [bad, good] = lie ? [pick(DECOYS)] : pick(TYPOS);
+          const off = fly ? rand(-58, 58) : (Math.random() < .5 ? -1 : 1) * rand(38, 74);
+          words.push({ x: plan.x - pitch / 2 + COL / 2, y: clamp((plan.y + y) / 2 + off, TOP + 24, H - LOW - 24), bad, good, lie, t: rand(0, 6), w: 0, fixed: 0, flip: 1 });
         }
         plan.y = y;
         plan.x += pitch;
@@ -269,237 +479,318 @@ var LazyGame = (() => {
     // The keys of one column, from the gap outwards. label follows the word down the stack.
     function* keysOf(c) {
       const top = c.y - c.gap / 2, bottom = c.y + c.gap / 2;
-      for (let y = top - KEY, i = 40 * c.name.length - 1; y > -KEY; y -= KEY, i--) yield { y, label: c.name[i % c.name.length], edge: y === top - KEY };
-      for (let y = bottom, i = 0; y < H; y += KEY, i++) yield { y, label: c.name[i % c.name.length], edge: y === bottom };
+      for (let y = top - KEY, i = 40 * c.name.length - 1; y > -KEY - 20; y -= KEY, i--) yield { y, label: c.name[i % c.name.length], edge: y === top - KEY };
+      for (let y = bottom, i = 0; y < H + 20; y += KEY, i++) yield { y, label: c.name[i % c.name.length], edge: y === bottom };
     }
 
     // ---- what he does to you ----
     const eta = (o) => (o.x - me.x - R) / speedOf(G.heat, G.round); // seconds until something reaches you
     const nextCol = () => cols.find((c) => c.x + COL > me.x - R);
     // Could you still get through c, starting to react in a quarter of a second, if it took this long to arrive?
-    const makes = (c, time, gap = c.gap) => Math.abs(me.y - c.y) - gap / 2 + 30 < Math.max(0, time - .25) * 230;
-    // Starts a trick if this is a fair moment for it. Each lasts from its tell to its end.
+    const makes = (c, time, gap = c.gap) => Math.abs(me.y - c.mid) - gap / 2 + 30 + c.sway < Math.max(0, time - .25) * 230;
+    const doing = (kind) => acts.some((q) => q.kind === kind);
+    // Starts a trick if this is a fair moment for it, given how long its tell takes and what else is going on.
     const FAIR = {
-      wind() { const c = nextCol(), dir = Math.random() < .6 ? 1 : -1; return c && makes(c, eta(c) / 1.35) && { dir, len: 1.1 }; },
-      squeeze() { const c = cols.find((x) => eta(x) > 1 && eta(x) < 2 && !x.shut); return c && { c, len: .35 }; },
-      swap() { const o = words.find((x) => !x.lie && !x.fixed && x.x < W - 10 && eta(x) > 1.05 && eta(x) < 2.6); return o && { o, len: .35 }; },
-      blink() { const c = nextCol(); return !calm && c && eta(c) > .15 && makes(c, eta(c)) && Math.abs(me.y - c.y) < c.gap * .9 && { len: .5 }; },
-      warn() { return { len: 1.5 }; },
-      hold() { const c = cols.find((x) => eta(x) > .9 && !x.shut); return c && { c, len: .4 }; },
+      wind(w) {
+        const c = nextCol(), dir = Math.random() < .65 ? 1 : -1, shutting = acts.find((q) => q.kind === "squeeze");
+        return c && !doing("wind") && !(shutting && dir > 0) && makes(c, eta(c) / 1.35) && { dir, len: 1.1 };
+      },
+      squeeze(w) { const need = w + .45 + (doing("wind") ? .35 : 0), c = cols.find((x) => eta(x) > need && eta(x) < need + 1 && !x.shut); return c && { c, len: .35 }; },
+      swap(w) { const o = words.find((x) => !x.lie && !x.fixed && x.x < W - 10 && eta(x) > w + .5 && eta(x) < w + 1.2); return o && Math.random() < .4 && { o, len: .3 }; },
+      blink(w) { const c = nextCol(); return !calm && !doing("squeeze") && !doing("warn") && c && eta(c) > .15 && makes(c, eta(c)) && Math.abs(me.y - c.mid) < c.gap * .9 && { len: .5 }; },
+      warn() { return !strip && !doing("blink") && { len: 1.5 }; },
+      hold(w) { const c = cols.find((x) => eta(x) > w + .3 && !x.shut); return c && { c, len: .4 }; },
     };
     function scheme() {
-      const known = TRICKS.slice(0, G.round + (tricks > 1 ? 1 : 0)).sort(() => Math.random() - .5).sort((a, b) => (a === lastTrick) - (b === lastTrick));
-      if (G.heat < .36 && Math.random() < .5) known.unshift("hold");
+      const known = TRICKS.slice(0, G.round + 1 + (tricks > 3 ? 1 : 0) + (tricks > 8 ? 1 : 0)).sort(() => Math.random() - .5).sort((a, b) => (a === lastTrick) - (b === lastTrick));
+      if (omen) { known.unshift(omen); omen = null; } // he wrote it down a moment ago
+      if (G.heat < .3 && !stood && Math.random() < .35) known.unshift("hold");
+      // A feint shows one tell, then turns into another. The real tell still comes in time to be read.
+      const sly = !calm && tricks > 2 && known.length > 1 && Math.random() < .16 + G.round * .06, w = sly ? TURN + .4 : TELL;
       let it;
-      const kind = known.find((x) => (it = FAIR[x]()));
-      if (!kind) { nextTrick = .2; return; }
+      const kind = known.find((x) => (it = FAIR[x](w)));
+      if (!kind) { nextTrick = .15; return; }
+      const mask = sly && kind !== "hold" ? pick(TRICKS.slice(0, 4).filter((x) => x !== kind)) : null;
       lastTrick = kind;
-      trick = { kind, t: 0, ...it };
+      acts.push({ kind, mask, wait: mask ? TURN + .4 : TELL, t: 0, dir: 1, ...it });
       tricks++;
-      if (tricks < 4 || Math.random() < .4) speak(kind, 1500);
-      beep(kind === "hold" ? 330 : 150, kind === "hold" ? 440 : 120, .3, "sine", .1);
+      if (tricks < 5 || Math.random() < .35) speak(mask ? "feint" : kind, 1500);
+      const f = { wind: 150, squeeze: 110, swap: 420, blink: 90, warn: 240, hold: 330 }[kind];
+      beep(f, f * (kind === "hold" ? 1.3 : .8), .25);
+      if (Math.random() < .3) { omen = pick(known.filter((x) => x !== "hold")); remark(omen); }
+      // The next one may start while this one still runs: the eyes are free again once its tell is over.
+      nextTrick = acts.at(-1).wait + (stood ? .25 : .5 + (1 - G.heat) * 1.1) / (1 + (G.round - 1) * .1) * rand(.8, 1.3);
     }
+    const telling = () => acts.find((q) => q.t < q.wait);
     function mischief(h) {
-      if (!trick) {
-        if ((nextTrick -= h) <= 0) scheme();
-        return;
+      if ((nextTrick -= h) <= 0 && acts.length < 2 && !telling()) scheme();
+      push = 1; dark = 0;
+      for (const q of acts) {
+        q.t += h;
+        const tell = q.t < q.wait, p = clamp((q.t - q.wait) / q.len, 0, 1);
+        if (q.o) q.o.eyed = tell && !q.mask;
+        if (tell) continue;
+        if (q.kind === "wind") push = 1 + q.dir * (q.dir > 0 ? .35 : .4) * Math.sin(p * Math.PI);
+        if (q.kind === "squeeze" || q.kind === "hold") {
+          q.from ??= q.c.gap;
+          q.c.shut = true;
+          q.c.gap = q.from + ((q.kind === "hold" ? q.from + 40 : Math.max(SHUT, q.from - 48)) - q.from) * (1 - (1 - p) ** 3);
+        }
+        if (q.kind === "swap" && !q.o.fixed) { q.o.flip = Math.abs(1 - p * 2); if (p > .5 && !q.o.lie) { q.o.lie = true; q.o.bad = q.o.good; q.o.w = 0; } }
+        if (q.kind === "blink") dark = Math.min(1, Math.sin(p * Math.PI) * 1.6);
+        if (q.kind === "warn" && !q.said) { q.said = true; strip = { text: pick(WARNINGS), t: 0 }; }
+        if (p === 1) { q.over = true; if (q.o) q.o.flip = 1; }
       }
-      const q = trick, tell = q.t < TELL, p = clamp((q.t - TELL) / q.len, 0, 1);
-      if (q.t === 0 && q.kind === "swap") q.o.eyed = true;
-      q.t += h;
-      if (q.kind === "wind") push = tell ? 1 : 1 + q.dir * (q.dir > 0 ? .35 : .4) * Math.sin(p * Math.PI);
-      if (q.kind === "squeeze" || q.kind === "hold") {
-        q.from ??= q.c.gap;
-        q.c.shut = true;
-        q.c.gap = q.from + ((q.kind === "hold" ? q.from + 46 : Math.max(SHUT, q.from - 44)) - q.from) * (1 - (1 - p) ** 3);
-        q.c.warn = q.kind === "squeeze" && p < 1;
-      }
-      if (q.kind === "swap" && !tell && !q.o.fixed) { q.o.flip = Math.abs(1 - p * 2); if (p > .5 && !q.o.lie) { q.o.lie = true; q.o.bad = q.o.good; q.o.w = 0; } }
-      if (q.kind === "blink") dark = tell ? 0 : Math.min(1, Math.sin(p * Math.PI) * 1.6);
-      if (q.kind === "warn" && !tell) strip ??= { text: pick(WARNINGS), t: 0 };
-      if (q.t >= TELL + q.len) {
-        push = 1; dark = 0;
-        if (q.o) { q.o.flip = 1; q.o.eyed = false; }
-        trick = null;
-        nextTrick = (2.1 + (1 - G.heat) * 3.4) / (1 + (G.round - 1) * .14) * rand(.8, 1.25);
-      }
+      for (const c of cols) c.warn = acts.some((q) => q.kind === "squeeze" && q.c === c && q.t > (q.mask ? TURN : 0) && !q.over);
+      acts = acts.filter((q) => !q.over);
     }
     // Where his eyes go. A tell is always the same, so he can be read.
     function watch(h) {
-      let x = clamp((me.x - W / 2) / W * 90, -46, 46), y = clamp((me.y - H / 2) / H * 90, -34, 34), l = 1, r = 1, glow = .5;
-      const q = trick;
-      if (mode === "play" && q && q.t < TELL) {
-        glow = 1;
-        if (q.kind === "wind") { x = -q.dir * 95; y = 0; l = r = .7; }
-        if (q.kind === "squeeze") { x = clamp((q.c.x - W / 2) / W * 110, -60, 60); l = r = .34; }
-        if (q.kind === "swap") { r = .06; x = 20; }
-        if (q.kind === "blink") l = r = q.t < .2 ? .45 : q.t < .32 ? .85 : .12;
-        if (q.kind === "warn") { y = -62; x = 0; }
-        if (q.kind === "hold") { y = 26; l = r = .8; }
+      let x = clamp((me.x - W / 2) / W * 90, -46, 46), y = clamp((me.y - H / 2) / H * 90, -34, 34), l = 1, r = 1, glow = .5, lean = 1;
+      const q = mode === "play" && telling();
+      if (q) {
+        const kind = q.mask && q.t < TURN ? q.mask : q.kind, at = q.mask && q.t >= TURN ? q.t - TURN : q.t, c = q.c ?? nextCol();
+        glow = .85;
+        if (kind === "wind") { x = -q.dir * 95; y = 0; l = r = .7; }
+        if (kind === "squeeze") { x = c ? clamp((c.x - W / 2) / W * 110, -60, 60) : 0; l = r = .34; }
+        if (kind === "swap") { r = .06; x = 20; }
+        if (kind === "blink") l = r = at < .15 ? .45 : at < .26 ? .85 : .12;
+        if (kind === "warn") { y = -62; x = 0; }
+        if (kind === "hold") { y = 26; l = r = .8; }
       } else if (dark > .1) l = r = .03;
       else if ((eye.blink -= h) < .13) { l = r = .08; if (eye.blink < 0) eye.blink = rand(2.5, 6); }
-      if (mode === "fall" || mode === "over") { glow = .8; l = r = Math.max(l, .9); }
+      if (mode === "fall" || mode === "over" || mode === "won") { // he leans in and watches what you are about to press
+        lean = 1.16; glow = .62; y = -H * .13;
+        if (hover) { x = clamp((hover.x / k - W / 2) * .22, -70, 70); y += 22; }
+      }
+      if (paused) { l = r = .5; y = -H * .1; }
       if (mode === "win") { glow = 1; x = y = 0; l = r = 1; }
-      const e = 1 - Math.exp(-13 * h), f = 1 - Math.exp(-26 * h);
+      const e = 1 - Math.exp(-13 * h), f = 1 - Math.exp(-26 * h), slow = 1 - Math.exp(-5 * h);
       eye.x += (x - eye.x) * e; eye.y += (y - eye.y) * e;
       eye.l += (l - eye.l) * f; eye.r += (r - eye.r) * f;
-      eye.glow += (glow - eye.glow) * e;
-      eye.mix = Math.min(1, eye.mix + h * 4);
+      eye.glow += (glow - eye.glow) * e; eye.lean += (lean - eye.lean) * slow;
+      eye.mix = Math.min(1, eye.mix + h * (mode === "win" ? 3.4 : 5));
+      const want = rgb(colorNow());
+      eye.tint = eye.tint.map((v, i) => v + (want[i] - v) * slow);
     }
 
-    const say = (a, b, buttons = []) => {
-      title.textContent = a; note.textContent = b; note.hidden = !b;
+    // The end, pause and offer screens: a line, how far you got, and keys to press. They work from the first moment.
+    function say(a, b, buttons = [], cold = null) {
       mid.hidden = !a;
-      row.replaceChildren(...buttons.map(([text, fn, cls]) => { const x = make("button", cls, text); x.type = "button"; x.onclick = fn; return x; }));
+      hover = null;
+      hud.style.opacity = a && mode !== "ready" ? 0 : "";
+      title.classList.toggle("long", a.length > 30);
+      type(title, a, 60); type(note, b ?? "", 90);
+      note.hidden = !b; replay.hidden = cold === null;
+      if (cold !== null) { replayed = 0; hot = G.heat; }
+      row.replaceChildren(...buttons.map(([text, fn, cls], i) => {
+        const x = make("button", cls, text);
+        x.type = "button";
+        x.onclick = fn;
+        if (cls) x.append(make("i", "", "Space")); else if (fn === close) x.append(make("i", "", "Esc"));
+        if (!calm) x.animate([{ transform: "translateY(26px) scale(.9)" }, {}], { duration: 520, delay: i * 50, easing: "cubic-bezier(.3, 1.7, .5, 1)", fill: "backwards" });
+        return x;
+      }));
       (row.firstChild ?? canvas).focus({ preventScroll: true });
-    };
+    }
 
     function ready() {
       clear();
       mode = "ready"; t = 0;
       say("");
-      if (fly) {
-        if (calm) say("Want to fly?", "Space, click or tap to flap.", [["Fly", start, "go"]]);
-        live.textContent = "You are flying him. Space, click or tap to flap.";
-      } else if (calm) say("He is angry. Fix typos to calm him down.", "", [["Play", start, "go"]]);
-      else { voice.textContent = "He is angry. Fix typos to calm him down."; voice.style.color = INK; voice.classList.add("on"); spoke = 1e9; }
-      if (!fly) live.textContent = "He is angry. Fix typos to calm him down. Space, click or tap to fly.";
+      const tip = fly ? "" : "He is angry. Fix typos to calm him down.";
+      if (calm) say(fly ? "Want to fly?" : tip, fly ? "Space, click or tap to flap." : "", [[fly ? "Fly" : "Play", start, "go"]]);
+      else if (tip) { type(voice, tip); voice.style.color = INK; voice.classList.add("on"); spoke = 1e9; }
+      else voice.classList.remove("on");
+      live.textContent = fly ? "You are flying with him. Space, click or tap to flap." : `${tip} Space, click or tap to fly.`;
     }
     function start() {
-      if (mode !== "ready") clear();
-      mode = "play"; t = 0;
+      if (mode !== "ready") { for (const b of bits) if (b.key) { b.vx += rand(-500, 500); b.vy -= rand(200, 700); b.life = b.t + .5; } clear(); }
+      mode = "play"; t = 0; acc = 0; stop = 0; queued = false;
+      if (fly) { when.hidden = true; scoreEl.hidden = false; show(); }
       spoke = clock;
       say("");
       flap();
       wake();
     }
-    const worse = () => { G.round++; start(); speak("worse"); };
+    const worse = () => { fly = false; G.round++; won = false; start(); speak("worse"); };
     function flap() {
+      const was = me.v;
       me.v = fly ? -430 : flapOf(G.heat);
       me.sv += calm ? 0 : 5;
-      if (fly && !calm) for (let i = 0; i < 3; i++) bits.push({ x: me.x - 12, y: me.y + 18, vx: rand(-90, -20), vy: rand(60, 170), r: rand(1.5, 3), t: 0, life: .4 });
-      beep(260, 420, .09);
+      me.d.vx += (was - me.v) * .5; // the tail stays behind for a moment
+      if (!calm) rings.push({ x: me.x, y: me.y, t: .2, big: -4, drift: true }); // a click
+      beep(300, 360, .06, "triangle", .035);
     }
     function press() {
       if (paused) return pause(false);
-      if (mode === "ready" || mode === "over") start();
-      else if (mode === "play") flap();
+      if (mode === "ready" || mode === "over" || mode === "fall" && t > .22) start();
+      else if (mode === "play") { if (stop > 0) queued = true; else flap(); } // nothing pressed during a hit pause is lost
     }
     function pause(on) {
       if (on && mode !== "play" || on === paused) return;
       paused = on;
-      if (on) say("Paused", "Space, click or tap to go on."); else { say(""); me.v = Math.min(me.v, flapOf(G.heat) * .8); }
+      if (on) { say("Paused", "Space, click or tap to go on.", [["Go on", () => pause(false), "go"]]); live.textContent = "Paused"; } else { say(""); me.v = Math.min(me.v, flapOf(G.heat) * .8); }
       wake();
     }
 
     function temper(by) { // in hundredths: below zero cools him
       if (G.lock || mode !== "play") return;
       G.heat = clamp(G.heat + by / 100, 0, 1);
-      if (G.heat < .005) return win();
+      if (G.heat < .002) return win();
       feel(moodNow());
       if (!coolSaid && G.heat < .46) { coolSaid = true; speak("cool"); }
+      if (!stood && G.heat < .14) { stood = true; nextTrick = 0; speak("stand"); } // the last stand: no more breaks between his tricks
     }
-    const jolt = (n) => { if (!calm) { shake = n; stop = .05; } };
+    const jolt = (n, s = .05) => { if (!calm) { shake = Math.max(shake, n); stop = s; } };
     function fix(o) {
       o.fixed = 1e-6;
-      beep(520, 880, .14, "sine");
-      if (!fly) return temper(-COOL.typo);
+      run++; idle = 0;
+      if (Math.random() < .6) remark(fly ? "glad" : "fixed", o.good);
+      me.lit = 1; me.text = .16; me.d.vx -= 160;
+      rings.push({ x: o.x, y: o.y, t: 0, big: Math.min(run, 6) });
+      for (const [i, m] of [1, 1.5].entries()) beep(440 * m * 2 ** (Math.min(run, 8) / 12), 440 * m * 2 ** (Math.min(run, 8) / 12) * 1.01, .16, "sine", .05, i * .06);
+      if (!fly) { jolt(1.5, .025); return temper(-COOL.typo * (1 + Math.min(run - 1, 5) * .08)); } // in a row they count a little more
       score += 2;
       if (shield) return;
-      if (++run === 3) { run = 0; shield = 5; beep(440, 1320, .35, "sine"); } // three in a row: faster, and one hit is forgiven
+      if (run >= 3) { run = 0; shield = 5; beep(440, 1320, .35); } // three in a row: faster, and one hit is forgiven
+    }
+    // Keys come loose and fall, nearest first.
+    function topple(c, hard) {
+      for (const key of keysOf(c)) {
+        const d = Math.abs(key.y + KEY / 2 - me.y);
+        bits.push({ key: key.label, x: c.x + COL / 2, y: key.y + KEY / 2, vx: hard ? rand(60, 420) : rand(10, 130), vy: hard ? rand(-420, 80) : rand(-160, -20), a: 0, va: rand(-4, 4), t: 0, wait: d / (hard ? 4000 : 900), life: hard ? 1.2 : 3 });
+      }
+      c.gone = true;
     }
     function smash(c) {
-      for (const key of keysOf(c)) if (Math.abs(key.y + KEY / 2 - me.y) < 210)
-        bits.push({ key: key.label, x: c.x + COL / 2, y: key.y + KEY / 2, vx: rand(60, 420), vy: rand(-420, 80), a: 0, va: rand(-7, 7), t: 0, life: 1 });
-      c.gone = true;
+      topple(c, true);
       shield = 0; safe = .7;
       jolt(5);
-      beep(180, 60, .22, "square", .08);
+      beep(180, 60, .22, "square", .04);
     }
-    function crash(why) {
+    function crash(why, c) {
       mode = "fall"; t = 0;
+      remark(fly ? "laugh" : "loss");
       told = fly ? pick(LAUGH) : why;
-      trick = strip = null; dark = 0; push = 1;
-      feel("meltdown");
-      me.v = -260;
-      jolt(9);
-      beep(220, 55, .4, "sawtooth", .08);
+      acts = []; strip = null; dark = 0; push = 1;
+      if (!fly) {
+        feel("meltdown");
+        me.down = { x: me.x, y: me.y, vx: -110, vy: -330, a: me.turn, va: -9 }; // it cracks, tumbles and stays down
+      } else me.v = -260;
+      if (c) topple(c);
+      jolt(9, .07);
+      beep(160, 50, .28, "square", .05); beep(620, 300, .12, "sine", .04, .1);
     }
     function over() {
       mode = "over";
+      voice.classList.remove("on"); spoke = 1e9;
+      for (const c of cols) c.warn = false;
       if (fly) {
         const first = score > top;
         if (first) store(SCORE, top = score);
-        say(told, first ? `${score}. Our best yet.` : `${score}. Our best is ${top}.`, [["Again", start, "go"], ["Back to work", close]]);
-        live.textContent = `${told} ${note.textContent}`;
-        return;
+        say(`${score}. ${told}`, first ? "Our best yet." : `Our best is ${top}.`, [["Again", start, "go"], ["Back to work", close], ...(won ? [["Again, but worse", worse]] : [])]);
+      } else {
+        const cold = 1 - G.heat, n = Math.round(cold * 100);
+        feel("fuming");
+        say(`${n}%\u00a0calm. ${CLOSE.find(([m]) => n < m)[1].replaceAll(" ", "\u00a0")}`, `${told} Round ${G.round}, ${Math.round(G.time)} s.`, [["Again", start, "go"], ["Let me out", plead]], cold);
       }
-      const cold = Math.round((1 - G.heat) * 100);
-      feel("fuming");
-      say(told, cold ? `You had him ${cold}% calm. Round ${G.round}.` : `Not even a little calm. Round ${G.round}.`, [["Again", start, "go"], ["Let me out", close]]);
-      live.textContent = `${told} ${note.textContent}`;
-      speak("again", 2600);
+      live.textContent = `${title.textContent} ${note.textContent}`;
     }
     function win() {
       mode = "win"; t = 0; won = true;
       G.heat = 0;
-      me.trail = [];
-      trick = strip = null; dark = 0; push = 1;
+      acts = []; strip = null; dark = 0; push = 1;
       feel("happy");
-      for (const o of words) if (!o.lie && !o.fixed) o.fixed = 1e-6;
-      speak("win", 2200);
-      beep(440, 1320, .5, "sine");
+      for (const o of words) if (!o.lie && !o.fixed) o.fixed = -Math.max(0, o.x - me.x) / 900; // a wave across the page
+      for (const c of cols) c.warn = false;
+      show();
+      speak("win", 2400);
+      [1, 1.25, 1.5, 2].forEach((m, i) => beep(440 * m, 440 * m, .4, "sine", .05, i * .1));
     }
+    // No menu in between: he shrinks from giant eyes into his box, the page stays, you take hold of his rim.
     function rest() {
-      mode = "won";
       tamed = true;
       const secs = Math.round(G.time), first = !best || G.round > best.round || G.round === best.round && secs < best.secs;
       if (first) store(BEST, best = { round: G.round, secs });
-      say("Okay. Want to fly?", `Calm in ${secs} seconds. ${first ? `Round ${G.round}, your best yet.` : `Best: round ${best.round} in ${best.secs}.`}`, [["Fly", takeOff, "go"], ["Back to work", close], ["Again, but worse", worse]]);
-      live.textContent = `${title.textContent} ${note.textContent}`;
+      last2 = `Calm in ${secs} s. ${first ? `Round ${G.round}, your best yet.` : `Best: round ${best.round} in ${best.secs} s.`}`;
+      mode = "shrink"; t = 0;
     }
-
     function takeOff() {
       fly = true;
-      me.sv = calm ? 0 : 9; // he pops up where the cursor was
+      const y = me.y;
       ready();
+      me.y = me.py = y;
+      me.sv = calm ? 0 : 6;
+      when.hidden = false; when.textContent = last2; shown = "";
+      scoreEl.hidden = true;
+      if (!calm) { type(voice, "Okay. Want to fly?"); voice.style.color = INK; voice.classList.add("on"); spoke = 1e9; }
+      live.textContent = `${last2} Okay. Want to fly? Space, click or tap to flap.`;
+    }
+
+    const spring = (o, p, v, to, stiff, damp, h) => { o[v] += (-stiff * (o[p] - to) - damp * o[v]) * h; o[p] += o[v] * h; };
+    function body(h) {
+      spring(me, "sq", "sv", 0, 260, 17, h);
+      const d = me.d, q = mode === "play" && telling();
+      const nose = mode === "play" || mode === "fall" ? clamp(me.v / 620, -.62, .85) - .12 : REST; // up on a flap, down on a fall, upright when it rests
+      me.turn += (nose - me.turn) * (1 - Math.exp(-(mode === "play" ? 15 : 7) * h));
+      spring(d, "x", "vx", clamp(-me.v / 60, -7, 7), 260, 11, h);
+      if (q && !calm && G.heat > .3) d.x += rand(-1, 1);
+      me.text = Math.max(0, me.text - h);
+      me.lit = Math.max(Math.min(run, 6) * .06, me.lit - h * 1.6);
     }
 
     function step(h) {
       clock += h;
       me.py = me.y;
-      me.sv += (-260 * me.sq - 17 * me.sv) * h;
-      me.sq += me.sv * h;
+      body(h);
       watch(h);
+      think(h);
       if (clock > spoke) { voice.classList.remove("on"); spoke = 1e9; }
       if (strip && (strip.t += h) > 1.5) strip = null;
-      for (const o of words) { o.t += h; if (o.fixed) o.fixed += h; }
-      for (const b of bits) { b.t += h; b.vy += (b.key ? 1500 : 300) * h; b.x += b.vx * h; b.y += b.vy * h; if (b.key) b.a += b.va * h; }
-      if (mode === "ready") { me.y = H * .45 + (calm ? 0 : Math.sin(clock * 3) * 7); if (!calm) scroll += 60 * h; return; }
+      for (const o of words) { o.t += h; if (o.fixed) o.fixed += h || 1e-6; }
+      for (const r of rings) { r.t += h; if (r.drift) r.x -= 190 * h; }
+      rings = rings.filter((r) => r.t < .5);
+      for (const b of bits) {
+        if (b.wait > 0) { b.wait -= h; continue; }
+        b.t += h; b.vy += (b.key ? 1700 : 120) * h; b.x += b.vx * h; b.y += b.vy * h; b.a += (b.va || 0) * h;
+        if (b.key && b.y > H - KEY / 2 && b.vy > 0 && b.life > 2) { b.y = H - KEY / 2; b.vy *= -.35; b.vx *= .6; b.va *= .5; }
+      }
+      bits = bits.filter((b) => b.t < b.life);
+      cam += ((mode === "play" ? (H / 2 - me.y) * .05 : 0) - cam) * Math.min(1, 5 * h);
+      if (mode === "ready" || mode === "talk") {
+        me.y = H * .45 + (calm ? 0 : Math.sin(clock * 3) * 5);
+        me.v = calm ? 0 : Math.cos(clock * 3) * 60;
+        if (!calm) scroll += 60 * h;
+        return;
+      }
+      if (mode === "over" || mode === "won") { if (!calm) scroll += 26 * h; pieces(h); for (const c of cols) c.in = Math.max(0, c.in - h * 1.5); fade = Math.max(0, fade - h * 4); return; }
       if (mode === "fall") {
-        me.v += 1500 * h;
-        me.y += me.v * h;
-        if (!calm) me.a += 7 * h;
-        if ((t += h) > .6) over();
+        pieces(h);
+        if (fly) { me.v += 1500 * h; me.y += me.v * h; if (!calm) me.a += 7 * h; }
+        if ((t += h) > .42) over();
         return;
       }
       if (mode === "win") {
         eye.hop = calm ? 0 : Math.abs(Math.sin(t * 7)) * 30 * Math.max(0, 1 - t / 1.4);
-        me.y += (H * .5 - me.y) * Math.min(1, 4 * h);
-        me.a *= .97;
-        for (const c of cols) c.in = Math.max(0, c.in - h * 1.6);
-        if ((t += h) > 1.9) rest();
+        me.y += (H * .5 - me.y) * Math.min(1, 4 * h); me.v *= .95; me.a *= .95;
+        me.lit = 1;
+        for (const c of cols) c.in = Math.max(0, c.in - h * 1.4);
+        if ((t += h) > 1.7) rest();
         return;
       }
+      if (mode === "shrink") { me.y += (H * .45 - me.y) * Math.min(1, 7 * h); me.v = 0; if ((t += h) > (calm ? .05 : .75)) takeOff(); return; }
       if (mode !== "play") return;
       extend();
       if (!fly) mischief(h);
       G.time += h;
+      if (!fly && !longed && G.time > 45) { longed = true; remark("long"); }
       const speed = fly ? flightSpeed(passed) * (shield ? 1.22 : 1) : speedOf(G.heat, G.round) * push;
       if (!calm) scroll += speed * h;
+      if (!fly && (idle += h) > 3.2) { temper(HEAT.safe * h); if (idle > 5 && !slowSaid) { slowSaid = true; speak("slow"); } }
       me.v = Math.min(620, me.v + (fly ? 1480 : gravityOf(G.heat)) * h);
       me.y += me.v * h;
-      me.a += (clamp(me.v / (fly ? 1100 : 1500), -.3, .45) - me.a) * Math.min(1, 12 * h);
+      me.a += (clamp(me.v / (fly ? 1100 : 1700), -.26, .4) - me.a) * Math.min(1, 12 * h);
       if (shield && !(shield = Math.max(0, shield - h))) safe = .5;
       safe = Math.max(0, safe - h);
       if (me.y < HALF) { me.y = HALF; me.v = Math.max(0, me.v); }
@@ -507,85 +798,190 @@ var LazyGame = (() => {
       for (const c of cols) {
         c.x -= speed * h;
         c.lit = Math.max(0, c.lit - h);
-        c.in = Math.min(1, c.in + h * 2.2);
+        c.in = Math.min(1, c.in + h * 2.6);
         if (c.sway) c.y = c.mid + Math.sin(clock * 1.5 + c.phase) * c.sway;
+        // A circle, a little smaller than the body of the pointer, against keys a little smaller than drawn.
         const dx = Math.max(c.x + 3 - me.x, 0, me.x - c.x - COL + 3), dy = Math.max(0, Math.min(me.y - (c.y - c.gap / 2 - 3), c.y + c.gap / 2 + 3 - me.y));
         if (!dx) c.near = Math.min(c.near, dy - R);
-        if (!c.gone && !safe && Math.hypot(dx, dy) < R) { // a circle well inside whoever flies, against keys a little smaller than drawn
+        if (!c.gone && !safe && Math.hypot(dx, dy) < R) {
           if (shield) { smash(c); continue; }
           const key = [...keysOf(c)].filter((q) => q.edge).sort((a, b) => Math.abs(a.y + KEY / 2 - me.y) - Math.abs(b.y + KEY / 2 - me.y))[0];
-          c.lit = .6;
-          return crash(pick(HIT)(key?.label ?? c.name[0]));
+          return crash(pick(HIT)(key?.label ?? c.name[0]), c);
         }
         if (!c.done && c.x + COL < me.x - R) {
           c.done = true; c.lit = .35;
           passed++;
-          if (fly) score++;
-          temper(c.near < 7 ? HEAT.near : -COOL.gap);
-          beep(700, 760, .05, "sine", .07);
+          if (fly) { score++; if (c.near < 9) { remark("wee"); me.sv += 5; } if (passed === 18) remark("far"); }
+          else if (c.near < 7) { me.d.vx += 520; me.sv += 6; me.lit = .7; if (Math.random() < .5) remark("near"); temper(HEAT.near); beep(900, 700, .08, "sine", .04); } // that was its paint
+          else temper(-COOL.gap);
+          beep(660, 680, .04, "sine", .025);
         }
       }
       for (const o of words) {
         o.x -= speed * h;
         if (o.fixed || o.hit) continue;
-        if (Math.abs(o.x - me.x) < (o.w || 70) / 2 + R && Math.abs(o.y - me.y) < HALF + 15) {
-          if (o.lie) { o.hit = true; temper(HEAT.decoy); speak("decoy"); beep(200, 140, .2, "square", .06); }
+        if (Math.abs(o.x - me.x) < (o.w || 70) / 2 + R && Math.abs(o.y - me.y) < HALF + 18) {
+          if (o.lie) { o.hit = true; run = 0; temper(HEAT.decoy); jolt(3, .03); speak("decoy"); beep(200, 140, .2, "square", .04); }
           else fix(o);
-        } else if (!o.missed && o.x + 60 < me.x) { o.missed = true; if (fly) { if (!shield) run = 0; } else if (!o.lie) { temper(HEAT.left); if (Math.random() < .3) speak("left"); } }
+        } else if (!o.missed && o.x + 60 < me.x) { o.missed = true; if (!o.lie && !(fly && shield)) { run = 0; if (!fly) temper(HEAT.left); } }
       }
       if (mode !== "play") return;
       if (me.y > H + 6) {
         if (shield || safe) { me.y = H; me.v = -600; shield = 0; safe = .6; } else crash(pick(FELL));
       }
-      bits = bits.filter((b) => b.t < b.life);
       cols = cols.filter((c) => c.x > -COL - 20);
       words = words.filter((o) => o.x > -140 && o.fixed < 1);
-      if (Math.floor(clock * 60) % 3 === 0 && !calm) { me.trail.push([me.x, me.y]); if (me.trail.length > 7) me.trail.shift(); for (const p of me.trail) p[0] -= speed * h * 2; }
+      if (!fly && !calm && clock > me.next) { me.next = clock + .06; me.ghosts.push([me.y, me.turn]); if (me.ghosts.length > 4) me.ghosts.shift(); }
       show();
     }
+    function pieces(h) {
+      const p = me.down, floor = H - 34;
+      if (!p) return;
+      p.vy += 1700 * h; p.x += p.vx * h; p.y += p.vy * h; p.a += p.va * h;
+      if (p.y > floor && p.vy > 0) { p.y = floor; p.vy *= -.3; p.vx *= .5; if (p.vy > -110) { p.vy = 0; p.vx = 0; } p.va = p.vy ? p.va * .4 : (Math.round(p.a / Math.PI) * Math.PI - .32 - p.a) * 7; } // ends lying flat
+    }
 
-    const back1 = (x) => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2; // overshoots, then settles
     const at = (sp, x, y) => ctx.drawImage(sp, x, y, sp.w, sp.h);
+    const reset = (s) => ctx.setTransform(s, 0, 0, s, 0, 0);
 
     // Each eye is half of the picture, squeezed about its own middle.
-    function gaze(cx, cy, alpha) {
-      const s = size() / 256, jit = !calm && G.heat > .72 && mode === "play" ? rand(-1.2, 1.2) : 0;
-      ctx.globalCompositeOperation = "lighter"; // black adds nothing, so only the light of the eyes lands on the page
-      for (const [mood, a] of [[eye.was, 1 - eye.mix], [eye.mood, eye.mix]]) {
-        if (a <= 0) continue;
-        const img = look(mood), half = img.width / 2;
-        ctx.globalAlpha = alpha * a * eye.glow;
+    function gaze(alpha) {
+      const melt = mode === "shrink" ? 1 - (1 - clamp(t / .75, 0, 1)) ** 3 : 0, s = size() / 256 * eye.lean * (1 - melt) + SIZE / 256 * melt, jit = !calm && G.heat > .72 && mode === "play" ? rand(-1.2, 1.2) : 0, cx = (W / 2 + eye.x) * (1 - melt) + me.x * melt, cy = (H / 2 + eye.y) * (1 - melt) + me.y * melt;
+      const blink = calm ? 1 : Math.max(.04, Math.abs(1 - 2 * eye.mix));
+      for (const [mood, a] of [[eye.mix < .5 ? eye.was : eye.mood, 1]]) {
+        const all = look(mood), P = PAD * s;
         for (const [side, open] of [[0, eye.l], [1, eye.r]]) {
-          const h = 148 * s * open;
-          ctx.drawImage(img, side * half, 0, half, img.height, cx + (side - 1) * 100 * s + jit, cy - h / 2 - eye.hop, 100 * s, h);
+          const w = 100 * s, h = 148 * s * open * blink, x = cx + (side - 1) * w + jit, y = cy - h / 2 - eye.hop, one = (img, alpha2, pad) => {
+            const iw = img.width / 2, grow = pad ? P : 0;
+            ctx.globalAlpha = alpha * a * alpha2;
+            ctx.drawImage(img, side * iw, 0, iw, img.height, side ? x : x - grow, y - grow * open * blink, w + grow, h + grow * 2 * open * blink);
+          };
+          one(all.halo, eye.glow * (.4 + .6 * open), true);
+          one(all.solid, 1, false); // nothing shows through his eyes, however dim they are
+          one(all.flat, .3 + .7 * eye.glow, false);
         }
       }
+      ctx.globalAlpha = 1;
+    }
+    // The lines nearest to his eyes catch their light. Dodging leaves the black between the letters black.
+    function glare() {
+      const c = eye.tint.map((v) => Math.round(v / 12) * 12).join(), w = size() * 1.15;
+      ctx.globalCompositeOperation = "color-dodge";
+      ctx.globalAlpha = .55 * eye.glow * (.3 + .7 * (eye.l + eye.r) / 2);
+      ctx.drawImage(lamp(c), W / 2 + eye.x - w / 2, H / 2 + eye.y - w * .4, w, w * .8);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+    }
+    // His light falls on whatever is in front of him.
+    function shine(alpha) {
+      const c = eye.tint.map((v) => Math.round(v / 12) * 12).join(), w = size() * 1.1, open = (eye.l + eye.r) / 2;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = alpha * eye.glow * .3 * (.35 + .65 * open);
+      ctx.drawImage(lamp(c), W / 2 + eye.x - w / 2, H / 2 + eye.y - w * .42, w, w * .84);
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
     }
 
+    // The pointer, pointing right, around the middle of its body. swing bends the tail, broken bends the tip.
+    function arrow(swing = 0, broken = 0) {
+      const p = new Path2D(), pts = [[21, broken * 9], [-9.5, -14.5], [-5.5, -4.6], [-18.5, -4.2 + swing], [-18.5, 4.2 + swing], [-5.5, 4.6], [-9.5, 14.5]], round = [2.6, 3, 1.6, 2.4, 2.4, 1.6, 3];
+      const n = pts.length, half = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      p.moveTo(...half(pts[n - 1], pts[0]));
+      for (let i = 0; i < n; i++) p.arcTo(...pts[i], ...half(pts[i], pts[(i + 1) % n]), round[i]);
+      p.closePath();
+      return p;
+    }
+    const body2 = "#f6faff", EDGE = "#05070c";
+    function paint(p, z, lit) {
+      ctx.lineJoin = ctx.lineCap = "round";
+      ctx.strokeStyle = hex;
+      for (const [w, a] of [[15, .1], [10, .2], [6.6, .4 + lit * .5]]) { ctx.globalAlpha = a * z; ctx.lineWidth = w + lit * 4; ctx.stroke(p); } // light that follows the shape
+      ctx.globalAlpha = z;
+      ctx.strokeStyle = EDGE; ctx.lineWidth = 3.8; ctx.stroke(p);
+      ctx.fillStyle = body2; ctx.fill(p);
+    }
+    function pointer(x, y, turn, { z = 1, size = 1, lit = me.lit, swing = me.d.x, broken = 0 } = {}) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (dark > .35) { // under a blackout it can only wait
+        for (const [c, w, a] of [[EDGE, 7, 1], [body2, 3.4, 1]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(0, 0, 9, clock * 9, clock * 9 + 4.4); ctx.stroke(); }
+      } else if (me.text > 0 && !broken) { // over text, pointers turn into this
+        const p = new Path2D();
+        p.roundRect(-1.7, -17, 3.4, 34, 1.7); p.roundRect(-7, -18, 14, 3.4, 1.7); p.roundRect(-7, 14.6, 14, 3.4, 1.7);
+        paint(p, z, lit);
+      } else {
+        ctx.rotate(turn);
+        ctx.scale(size * (1 + me.sq * .7), size * (1 - me.sq * .5));
+        const p = arrow(swing, broken);
+        paint(p, z, lit);
+        if (broken) { ctx.strokeStyle = EDGE; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(6, -7); ctx.lineTo(2, -2); ctx.lineTo(6, 1); ctx.lineTo(1, 7); ctx.stroke(); }
+      }
+      ctx.restore();
+    }
+    // Its other shape: a hand, holding on to his rim.
+    function grip() {
+      const p = new Path2D();
+      p.roundRect(-10, -9, 20, 13, 5);
+      for (let i = 0; i < 4; i++) p.roundRect(-10.5 + i * 5.3, -4, 5, 12 - Math.abs(i - 1.5) * 1.6, 2.5);
+      p.roundRect(-15, -6, 8, 5, 2.5);
+      ctx.strokeStyle = EDGE; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.stroke(p);
+      ctx.fillStyle = body2; ctx.fill(p);
+      ctx.strokeStyle = "#9db4cf"; ctx.lineWidth = .9; ctx.beginPath();
+      for (let i = 1; i < 4; i++) { ctx.moveTo(-10.7 + i * 5.3, -2); ctx.lineTo(-10.7 + i * 5.3, 5); }
+      ctx.stroke();
+    }
+
+    // The bare part of the wire is what you have cooled. The rest beats, harder the angrier he is.
+    function wire(el, heat, strong = 1) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      const x0 = r.left / k, w = r.width / k, y = (r.top + r.height / 2) / k, high = r.height / k * .46 * (.25 + .75 * heat), end = x0 + w * heat, c = `rgb(${eye.tint.map(Math.round).join()})`, p = new Path2D(), beat = 46 / k * 1.4;
+      ctx.lineCap = ctx.lineJoin = "round";
+      ctx.globalAlpha = .28; ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke();
+      if (heat > .004) {
+        p.moveTo(x0, y);
+        for (let x = x0; x < end; x += 1.5) {
+          const u = ((x - x0 - (calm ? 0 : clock * (30 + 90 * heat))) % beat + beat) % beat / beat; // one beat: a small rise, the spike, the dip
+          const v = u < .12 ? Math.sin(u / .12 * Math.PI) * .22 : u > .2 && u < .25 ? -.2 : u >= .25 && u < .33 ? 1 : u >= .33 && u < .4 ? -.55 : u > .52 && u < .7 ? Math.sin((u - .52) / .18 * Math.PI) * .3 : 0;
+          p.lineTo(x, y - v * high * Math.min(1, (end - x) / 8));
+        }
+        p.lineTo(end, y);
+        ctx.strokeStyle = c;
+        for (const [lw, a] of [[9, .12], [5, .22], [2.2, 1]]) { ctx.globalAlpha = a * strong; ctx.lineWidth = lw; ctx.stroke(p); }
+        ctx.fillStyle = "#fff"; ctx.globalAlpha = strong; ctx.beginPath(); ctx.arc(end, y, 2.6, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function backdrop(s) {
+      ctx.setTransform(s, 0, 0, s, 0, cam * s * .5);
+      mindscape();
+      if (fly) return;
+      glare();
+      gaze(1);
+    }
+
     function draw(f) {
-      const s = k * dpr, w = canvas.width, h = canvas.height;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      if (veil < 1) ctx.clearRect(0, 0, w, h);
-      ctx.globalAlpha = veil;
-      const sx = shake ? rand(-shake, shake) * s * .6 : 0, sy = shake ? rand(-shake, shake) * s * .6 : 0;
-      const off = Math.round(scroll * .4 * s) % page.width;
-      for (let x = -off; x < w; x += page.width) ctx.drawImage(page, x, 0);
-      ctx.setTransform(s, 0, 0, s, sx, sy);
-      if (!fly) gaze(W / 2 + eye.x, H / 2 + eye.y, veil);
-      if (path) { hop(s); return; }
-      if (mode === "enter" || mode === "leave") return travel(s);
+      const s = k * dpr;
+      if (mode === "enter" || mode === "leave") return path ? hop(s) : fold(s);
+      ctx.globalAlpha = 1;
+      if (fly) { eye.glow = 0; }
+      backdrop(s);
+      ctx.setTransform(s, 0, 0, s, shake ? rand(-shake, shake) * s * .5 : 0, (shake ? rand(-shake, shake) * s * .5 : 0) + cam * s);
 
       if (push !== 1) { // the draft
         ctx.fillStyle = INK;
-        for (let i = 0; i < 9; i++) { ctx.globalAlpha = Math.abs(push - 1) * .5; ctx.fillRect(((i * 397 - scroll * (1.6 + i % 3 * .5)) % (W + 300) + W + 300) % (W + 300) - 200, H * (.08 + i * .1), 130, 1.6); }
+        for (let i = 0; i < 9; i++) { ctx.globalAlpha = Math.abs(push - 1) * .6; ctx.fillRect(((i * 397 - scroll * (1.6 + i % 3 * .5)) % (W + 300) + W + 300) % (W + 300) - 200, H * (.1 + i * .1), 150, 1.8); }
         ctx.globalAlpha = 1;
       }
       for (const c of cols) if (c.x < W && !c.gone) {
         const out = (1 - c.in) ** 3 * H * .6; // slides in from the edges, and out again when he is happy
-        for (const key of keysOf(c)) at(keycap(key.label, key.edge ? (c.warn ? 2 : c.lit > 0 ? 1 : 0) : 0), c.x, key.y + (key.y < c.y ? -out : out));
+        for (const key of keysOf(c)) { const up = key.y < c.y; at(keycap(key.label, key.edge ? (c.warn ? (up ? 2 : 3) : c.lit > 0 ? 1 : 0) : 0), c.x, key.y + (up ? -out : out)); }
       }
+      for (const b of bits) if (b.key) {
+        ctx.save(); ctx.globalAlpha = clamp((b.life - b.t) * 4, 0, 1); ctx.translate(b.x, b.y); ctx.rotate(b.a); at(keycap(b.key, b.life > 2 ? 0 : 1), -COL / 2, -KEY / 2); ctx.restore();
+      }
+      if (!fly && mode !== "shrink") shine(1);
 
       ctx.textBaseline = "middle"; ctx.textAlign = "center"; ctx.font = `600 27px ${FONT}`;
       for (const o of words) {
@@ -593,161 +989,295 @@ var LazyGame = (() => {
         if (o.x - o.w > W) continue;
         ctx.save();
         ctx.translate(o.x, o.y + (calm ? 0 : Math.sin(o.t * 2.4) * 4));
-        if (!o.fixed) {
-          if (o.lie) { ctx.scale(1, o.flip); if (o.hit) ctx.globalAlpha = .3; } else { ctx.rotate(o.eyed && !calm ? .13 + Math.sin(o.t * 40) * .06 : .13); ctx.scale(1, o.flip); }
-          ctx.fillStyle = INK;
-          ctx.fillText(o.bad, 0, 0);
-          ctx.fillStyle = WRONG;
-          if (!o.lie) for (let x = -o.w / 2 + 2; x < o.w / 2; x += 5.5) { ctx.beginPath(); ctx.arc(x, 19, 1.6, 0, 7); ctx.fill(); }
+        if (o.fixed <= 0) {
+          ctx.globalAlpha = fade * (o.hit ? .3 : o.missed ? .45 : 1);
+          ctx.rotate(.09 + (o.eyed && !calm ? Math.sin(o.t * 40) * .05 : 0));
+          ctx.scale(1, o.flip);
+          const w = o.w / 2 + 11; // its own dark ground, so it reads in front of his eyes
+          ctx.fillStyle = "#08080ae6"; ctx.beginPath(); ctx.roundRect(-w, -20, w * 2, 45, 11); ctx.fill();
+          ctx.fillStyle = INK; ctx.fillText(o.bad, 0, 0);
+          ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.strokeStyle = o.lie ? AMBER : "#ff5a50";
+          ctx.beginPath();
+          if (o.lie) { ctx.moveTo(-o.w / 2, 18); ctx.lineTo(o.w / 2, 18); } // a straight line: nothing wrong here, leave it
+          else for (let x = -o.w / 2, i = 0; x <= o.w / 2; x += 4.5, i++) i ? ctx.lineTo(x, 18 + (i % 2 ? 3 : -2)) : ctx.moveTo(x, 16); // a zigzag: a mistake
+          ctx.stroke();
         } else { // the letters land one after another, then the word leaves
-          ctx.globalAlpha = clamp((1 - o.fixed) * 3, 0, 1);
-          ctx.fillStyle = hex;
-          let x = -ctx.measureText(o.good).width / 2;
+          ctx.globalAlpha = fade * clamp((1 - o.fixed) * 3, 0, 1);
+          const goodW = ctx.measureText(o.good).width, rise = 46 * settle(o.fixed * 2) + o.fixed * 14;
+          ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000c"; ctx.lineWidth = 5; ctx.lineJoin = "round";
+          let x = -goodW / 2;
           [...o.good].forEach((ch, i) => {
-            const cw = ctx.measureText(ch).width, p = calm ? 1 : back1(clamp((o.fixed - i * .018) / .26, 0, 1));
-            ctx.fillText(ch, x + cw / 2, (1 - p) * (i % 2 ? 26 : -26) - 46 * Math.min(1, o.fixed * 5) - o.fixed * 14);
+            const cw = ctx.measureText(ch).width, j = o.bad.indexOf(ch), p = calm ? 1 : settle((o.fixed - i * .02) / .5), x0 = j < 0 ? 0 : (j + .5) / o.bad.length * o.w - o.w / 2; // from where it was in the wrong word
+            const lx = x0 + (x + cw / 2 - x0) * p, ly = (1 - p) * (i % 2 ? 22 : -22) - rise;
+            ctx.strokeText(ch, lx, ly); ctx.fillStyle = `rgb(${mixed([255, 255, 255], rgb(hex), clamp(o.fixed * 2, 0, 1)).join()})`; ctx.fillText(ch, lx, ly);
             x += cw;
           });
         }
         ctx.restore();
       }
+      for (const r of rings) {
+        const p = r.t / .5, e = 1 - (1 - p) ** 3;
+        ctx.globalAlpha = (1 - p) * .9; ctx.strokeStyle = hex; ctx.lineWidth = 4 * (1 - p);
+        ctx.beginPath(); ctx.arc(r.x, r.y, (r.big < 0 ? 6 : 18) + (34 + r.big * 7) * e, 0, 7); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
       if (strip) { // his own handwriting, over the part of the page that is still far away
-        const e = Math.min(1, strip.t * 6, (1.5 - strip.t) * 6), x0 = me.x + speedOf(G.heat, G.round) * .95, tw = ctx.measureText(strip.text).width * .74 + 40;
+        ctx.font = `600 22px ${FONT}`;
+        const tw = Math.min(ctx.measureText(strip.text).width + 44, W * .62), left = me.x + speedOf(G.heat, G.round) * .95, e = strip.t < 1.2 ? settle(strip.t * 1.6) : 1 - ((strip.t - 1.2) / .3) ** 2;
         ctx.save();
-        ctx.translate(Math.max(x0 + tw / 2, W * .68) + (1 - e) * W * .6, H * .5);
+        ctx.translate(Math.min(Math.max(left + tw / 2, W * .7), W - tw / 2 + 60) + (1 - e) * W * .7, H * .5);
         ctx.rotate(-.05);
-        ctx.fillStyle = "#ff8a83"; ctx.beginPath(); ctx.roundRect(-tw / 2, -64, tw, 128, 18); ctx.fill();
-        ctx.fillStyle = "#200"; ctx.scale(.74, .74); ctx.fillText(strip.text, 0, 0);
+        ctx.fillStyle = "#ffd0cc"; ctx.beginPath(); ctx.roundRect(-tw / 2, -60, tw, 120, 16); ctx.fill();
+        ctx.fillStyle = "#2a0503"; ctx.fillText(strip.text, 0, 0, tw - 32);
         ctx.restore();
       }
-      if (dark) { ctx.globalAlpha = dark * .96; ctx.fillStyle = "#000"; ctx.fillRect(-20, -20, W + 40, H + 40); }
+      if (dark) { ctx.globalAlpha = dark * .96; ctx.fillStyle = "#000"; ctx.fillRect(-40, -40, W + 80, H + 80); ctx.globalAlpha = 1; }
 
-      for (const b of bits) {
-        ctx.globalAlpha = clamp((b.life - b.t) / b.life * 2, 0, 1);
-        if (b.key) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); at(keycap(b.key, 1), -COL / 2, -KEY / 2); ctx.restore(); }
-        else { ctx.fillStyle = "#8a8a92"; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill(); }
+      const y = me.py + (me.y - me.py) * f;
+      if (me.down) pointer(me.down.x, me.down.y, me.down.a, { broken: 1, lit: 0, swing: 3 });
+      else if (!fly) {
+        if (mode === "play" && !dark) me.ghosts.forEach(([gy, gt], i, all) => { // a few crisp copies, as pointers used to leave
+          ctx.save(); ctx.translate(me.x - (all.length - i) * 15, gy); ctx.rotate(gt); ctx.globalAlpha = .1 + i * .07; ctx.strokeStyle = hex; ctx.lineWidth = 1.5; ctx.stroke(arrow()); ctx.restore();
+        });
+        if (mode === "shrink") { const p = clamp((t - .4) / .35, 0, 1); ctx.globalAlpha = p; at(him("happy"), me.x - SIZE / 2, y - SIZE / 2); ctx.globalAlpha = 1; } // his box closes around the eyes
+        const shy = !calm && telling() && G.heat > .3 ? rand(-.7, .7) : 0;
+        pointer(me.x + shy - (mode === "shrink" ? 9 * settle(t / .5) : 0), y - (mode === "shrink" ? 27 * settle(t / .5) : 0), me.turn);
+      } else {
+        ctx.save();
+        ctx.translate(me.x, y);
+        if (shield) { ctx.strokeStyle = fill; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-SIZE / 2 - 7, -SIZE / 2 - 7, SIZE + 14, SIZE + 14, 22); ctx.stroke(); }
+        ctx.rotate(me.a);
+        ctx.scale(1 - me.sq * .5, 1 + me.sq);
+        ctx.globalAlpha = safe && !calm && clock * 14 % 2 < 1 ? .45 : 1;
+        at(him("happy"), -SIZE / 2, -SIZE / 2);
+        ctx.translate(-9, -SIZE / 2 + 2); ctx.rotate(-.12 + me.d.x * .03);
+        grip();
+        ctx.restore();
       }
-      if (fly && mode !== "ready") { // three dots fill up towards the shield; while it lasts they are its timer
-        const y = (scoreEl.getBoundingClientRect().bottom + 14) / k;
-        ctx.globalAlpha = 1; ctx.fillStyle = fill;
-        if (shield) { ctx.beginPath(); ctx.roundRect(W / 2 - 26 * shield / 5, y - 3, 52 * shield / 5, 6, 3); ctx.fill(); }
-        else for (let i = 0; i < 3; i++) { ctx.fillStyle = i < run ? fill : "#2c2c31"; ctx.beginPath(); ctx.arc(W / 2 + (i - 1) * 15, y, 4, 0, 7); ctx.fill(); }
-      }
-
-      const y = me.py + (me.y - me.py) * f, sp = fly ? him("happy") : caret();
-      ctx.fillStyle = hex;
-      if (!fly) me.trail.forEach(([x, ty], i) => { ctx.globalAlpha = i * .035; ctx.fillRect(x - 2, ty - TALL * .4, 4, TALL * .8); });
-      ctx.globalAlpha = fly ? (safe && !calm && clock * 14 % 2 < 1 ? .45 : 1) : mode === "ready" && !calm && clock % 1.06 > .53 ? .25 : 1;
-      ctx.translate(me.x, y);
-      if (shield) { ctx.strokeStyle = fill; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-SIZE / 2 - 7, -SIZE / 2 - 7, SIZE + 14, SIZE + 14, 22); ctx.stroke(); }
-      ctx.rotate(me.a);
-      ctx.scale(1 - me.sq * .5, 1 + me.sq);
-      at(sp, -sp.w / 2, -sp.h / 2);
       ctx.globalAlpha = 1;
-      if (mode === "ready" && !calm) { // how to fly, without a second line of text
-        ctx.setTransform(s, 0, 0, s, 0, 0);
-        const lit = clock % 1.06 < .3 ? 1 : 0;
-        at(keycap("\u2191", lit), me.x - COL / 2, H * .45 + 62);
+      reset(s);
+      // The type at the top and bottom has dark ground of its own; everything else passes behind it.
+      if (mode === "play" || mode === "ready" || mode === "talk" || mode === "win" || mode === "fall" || mode === "shrink") {
+        ctx.drawImage(cached("shade", 4, 64, (g) => { const l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, "#000"); l.addColorStop(.62, "#000000e8"); l.addColorStop(1, "#0000"); g.fillStyle = l; g.fillRect(0, 0, 4, 64); }, 1), 0, 0, W, TOP * 1.2);
+        if (voice.classList.contains("on")) { ctx.save(); ctx.translate(0, H); ctx.scale(1, -1); ctx.drawImage(sprites.get("shade"), 0, 0, W, LOW * 1.3); ctx.restore(); }
       }
+      if (!fly && (mode === "play" || mode === "ready" || mode === "talk" || mode === "win" || mode === "fall") && !paused && dlg.classList.contains("on")) wire(meter, G.heat);
+      if (!fly && mode === "over") wire(replay, calm ? hot : 1 - (1 - hot) * settle(replayed / .9));
+      if (fly && mode !== "ready") { // three dots fill up towards the shield; while it lasts they are its timer
+        const y = (scoreEl.offsetTop + hud.offsetTop + scoreEl.offsetHeight + 12) / k;
+        ctx.fillStyle = fill;
+        if (shield) { ctx.beginPath(); ctx.roundRect(W / 2 - 26 * shield / 5, y - 3, 52 * shield / 5, 6, 3); ctx.fill(); }
+        else for (let i = 0; i < 3; i++) { ctx.fillStyle = i < run ? fill : "#3a3a40"; ctx.beginPath(); ctx.arc(W / 2 + (i - 1) * 15, y, 4, 0, 7); ctx.fill(); }
+      }
+      if (mode === "ready" && !calm) at(keycap("\u2191", clock % 1.06 < .3 ? 1 : 0), me.x - COL / 2, H * .45 + 62); // how to fly, without a second line of text
     }
 
     // Between his box and the sky, for the flight.
     function hop(s) {
-      const p = clamp(t / (calm ? .15 : .7), 0, 1), e = 1 - (1 - p) ** 3, m = path.back ? 1 - e : e, r = from?.getBoundingClientRect(), wide = r?.width ? r.width / k / SIZE : 1;
-      const x0 = r?.width ? (r.left + r.width / 2) / k : W / 2, y0 = boxed && r?.width ? (r.top + r.height / 2) / k : -SIZE * wide, z = wide + (1 - wide) * m;
-      ctx.setTransform(s, 0, 0, s, 0, 0);
+      const p = clamp(t / (calm ? .15 : .7), 0, 1), m = path.back ? 1 - p * p * (3 - 2 * p) : settle(p), r = from?.getBoundingClientRect(), wide = r?.width ? r.width / k / SIZE : 1;
+      const x0 = r?.width ? (r.left + r.width / 2) / k : W / 2, y0 = r?.width ? (r.top + r.height / 2) / k : -SIZE, z = wide + (1 - wide) * m;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.globalAlpha = clamp((path.back ? 1 - p : p) * 2, 0, 1);
+      eye.glow = 0;
+      backdropOnly();
+      reset(s);
       ctx.globalAlpha = 1;
-      ctx.translate(x0 + (me.x - x0) * m, y0 + (path.y - y0) * m - (calm ? 0 : Math.sin(p * Math.PI) * 60));
-      ctx.rotate(calm || path.back ? 0 : Math.PI * 2 * e);
+      ctx.translate(x0 + (me.x - x0) * m, y0 + (path.y - y0) * m);
+      ctx.rotate(calm || path.back ? 0 : Math.PI * 2 * Math.min(1, p * 1.3));
       ctx.scale(z, z);
       at(him("happy"), -SIZE / 2, -SIZE / 2);
     }
-    // Letters of the real page, and a pointer, go into the dark between his eyes. On the way out they fly home.
-    function gather() {
-      const range = document.createRange(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), spots = [];
+    const backdropOnly = () => { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height); };
+
+    // ---- the page folds up into you, and opens again ----
+    // One picture of what is on screen: every word (large type by the letter) on one sheet, plus the boxes behind it.
+    function snapshot() {
+      const range = document.createRange(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), items = [], boxes = [], seen = new Set();
+      const paint = (c) => c && !/^rgba\(.*, 0\)$|transparent/.test(c);
       let n, looked = 0;
-      while ((n = walk.nextNode()) && looked++ < 3000) {
+      while ((n = walk.nextNode()) && looked++ < 6000 && items.length < 420) {
         const p = n.parentElement;
-        if (!n.data.trim() || !p || dlg.contains(p) || /^(SCRIPT|STYLE)$/.test(p.tagName)) continue;
+        if (!n.data.trim() || !p || dlg.contains(p) || /^(SCRIPT|STYLE|NOSCRIPT|TITLE)$/.test(p.tagName)) continue;
         const r = p.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > innerHeight || !r.width) continue;
-        spots.push([n, p]);
+        if (r.bottom < 0 || r.top > innerHeight || r.width < 2 || r.height < 2 || p.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) continue;
+        const css = getComputedStyle(p), px = parseFloat(css.fontSize);
+        if (!paint(css.color)) continue;
+        for (let q = p, up = 0; q && q !== document.body && up < 5; q = q.parentElement, up++) {
+          if (seen.has(q)) break;
+          seen.add(q);
+          const st = getComputedStyle(q), b = q.getBoundingClientRect();
+          if ((paint(st.backgroundColor) || st.boxShadow !== "none") && b.width > 24 && boxes.length < 40) boxes.push({ x: b.left / k, y: b.top / k, w: b.width / k, h: b.height / k, bg: st.backgroundColor, area: b.width * b.height });
+        }
+        for (const m of n.data.matchAll(px > 30 ? /\S/g : /\S+/g)) {
+          range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+          const b = range.getBoundingClientRect();
+          if (!b.width || b.bottom < 0 || b.top > innerHeight || b.right < 0 || b.left > innerWidth) continue;
+          items.push({ text: m[0], b, css, px });
+        }
       }
-      glyphs = [];
-      for (let i = 0; i < 90 && spots.length; i++) {
-        const [node, p] = pick(spots), j = Math.floor(Math.random() * node.data.length), ch = node.data[j];
-        if (!ch.trim()) continue;
-        range.setStart(node, j); range.setEnd(node, j + 1);
-        const r = range.getBoundingClientRect(), css = getComputedStyle(p);
-        if (!r.width || r.top < 0 || r.top > innerHeight || r.width > 300) continue;
-        glyphs.push({ ch, x: (r.left + r.width / 2) / k, y: (r.top + r.height / 2) / k, font: `${css.fontWeight} ${Math.min(120, parseFloat(css.fontSize)) / k}px ${FONT}`, late: rand(0, .4), turn: rand(-5, 5) });
+      // Pack them onto the sheet, row by row.
+      const wide = 2048;
+      let x = 0, y = 0, tall = 0;
+      for (const i of items) {
+        i.w = Math.ceil(i.b.width * dpr) + 6; i.h = Math.ceil(i.b.height * dpr) + 4;
+        if (x + i.w > wide) { x = 0; y += tall; tall = 0; }
+        i.sx = x; i.sy = y; x += i.w; tall = Math.max(tall, i.h);
       }
+      const sheet = document.createElement("canvas"), g = sheet.getContext("2d");
+      sheet.width = wide; sheet.height = Math.max(1, Math.min(8192, y + tall));
+      g.textBaseline = "alphabetic";
+      for (const i of items) {
+        g.font = `${i.css.fontStyle} ${i.css.fontWeight} ${i.px * dpr}px ${i.css.fontFamily}`;
+        if ("letterSpacing" in g) g.letterSpacing = i.css.letterSpacing === "normal" ? "0px" : `${parseFloat(i.css.letterSpacing) * dpr}px`;
+        g.fillStyle = i.css.color;
+        const m = g.measureText(i.text), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
+        g.fillText(i.text, i.sx + 3, i.sy + 2 + (i.b.height * dpr - up - down) / 2 + up);
+      }
+      const r = from?.getBoundingClientRect(), under = [document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor).find(paint) ?? "#fff";
+      page = { sheet, under, boxes: boxes.sort((a, b) => b.area - a.area), px: clamp(r?.width ? (r.left + r.width / 2) / k : W / 2, 40, W - 40), py: clamp(r?.width ? (r.top + r.height / 2) / k : H / 2, 100, H - 100),
+        items: items.map((i) => ({ sx: i.sx, sy: i.sy, w: i.w, h: i.h, x: (i.b.left + i.b.width / 2) / k, y: (i.b.top + i.b.height / 2) / k })) };
+      page.far = Math.hypot(Math.max(page.px, W - page.px), Math.max(page.py, H - page.py));
+      page.items.sort((a, b) => Math.hypot(b.x - page.px, b.y - page.py) - Math.hypot(a.x - page.px, a.y - page.py));
     }
-    function travel() {
-      const out = mode === "leave", p = calm ? (out ? 1 : 0) : clamp(t / (out ? .75 : 1.7), 0, 1);
-      ctx.textBaseline = "middle"; ctx.textAlign = "center"; ctx.fillStyle = INK;
-      for (const g of glyphs) {
-        const q = clamp((p * 1.4 - g.late) / 1, 0, 1), e = out ? (1 - q) ** 3 : q ** 3, cx = W / 2, cy = H / 2, turn = e * 1.7;
-        const dx = g.x - cx, dy = g.y - cy, r = 1 - e;
-        ctx.save();
-        ctx.globalAlpha = calm ? 0 : clamp(out ? (1 - q) * 4 : Math.min(q * 12, r * 5), 0, 1);
-        ctx.translate(cx + (dx * Math.cos(turn) - dy * Math.sin(turn)) * r, cy + (dx * Math.sin(turn) + dy * Math.cos(turn)) * r);
-        ctx.rotate(g.turn * e);
-        ctx.scale(Math.max(.05, r), Math.max(.05, r));
-        ctx.font = g.font;
-        if (g.arrow) { ctx.fill(ARROW); ctx.strokeStyle = "#000"; ctx.lineWidth = 1.2; ctx.stroke(ARROW); } else ctx.fillText(g.ch, 0, 0);
-        ctx.restore();
+    const LINE = 76, IN = 1.4, OUT = 1.1;
+    // How far a point is along its way into the line: near ones leave first. Opening runs the same way back, with the spring.
+    const pull = (x, y) => {
+      const d = Math.hypot(x - page.px, y - page.py) / page.far;
+      return mode === "enter" ? clamp((t - .24 - .3 * d) / .42, 0, 1) ** 2.3 : 1 - settle((t - .16 - .24 * d) / .68);
+    };
+    function warp(x, y, e) {
+      const dx = x - page.px, dy = y - page.py, r = 1 - e, turn = 1.15 * e * (dx < 0 ? 1 : 1), c = Math.cos(turn), s = Math.sin(turn);
+      return [page.px + (dx * c - dy * s) * r, page.py + (dx * s + dy * c) * r + clamp(dy / H * 2, -1, 1) * LINE * Math.max(0, e)];
+    }
+    function bent(x, y, w, h, n) { // the outline of a box, with enough points to bend
+      const p = new Path2D();
+      for (let side = 0, first = true; side < 4; side++) for (let i = 0; i < n; i++, first = false) {
+        const f = i / n, u = side === 0 ? f : side === 1 ? 1 : side === 2 ? 1 - f : 0, v = side === 0 ? 0 : side === 1 ? f : side === 2 ? 1 : 1 - f, a = x + u * w, b = y + v * h, q = warp(a, b, pull(a, b));
+        first ? p.moveTo(...q) : p.lineTo(...q);
+      }
+      p.closePath();
+      return p;
+    }
+    const tip = () => ({ x: clamp((hand?.x ?? page.px * k + 14) / k, 6, W - 6), y: clamp((hand?.y ?? page.py * k + 14) / k, 6, H - 6) });
+    function fold(s) {
+      const into = mode === "enter";
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const seen = calm ? (into ? clamp(t / .15, 0, 1) : clamp(1 - t / .15, 0, 1)) : into ? clamp(t / .09, 0, 1) : clamp((OUT - t) / .12, 0, 1);
+      ctx.globalAlpha = seen;
+      if (calm) return backdropOnly();
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      reset(s);
+      const paper = bent(0, 0, W, H, 14), moved = into ? clamp((t - .24) / .2, 0, 1) : clamp((OUT - .1 - t) / .3, 0, 1);
+      ctx.fillStyle = page.under; ctx.fill(paper);
+      ctx.globalAlpha = seen * moved * .5; ctx.strokeStyle = hex; ctx.lineWidth = 1.5; ctx.stroke(paper);
+      ctx.globalAlpha = seen;
+      for (const b of page.boxes) { ctx.fillStyle = b.bg; ctx.fill(bent(b.x, b.y, b.w, b.h, 9)); }
+      if (!into && t < .17 && !fly) { // his thoughts and his eyes go first
+        const left = 1 - t / .17;
+        ctx.save(); mindscape(); ctx.globalAlpha = 1 - left; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); ctx.restore();
+        eye.l = eye.r = Math.max(.03, left * left); gaze(1); reset(s);
+      }
+      const z = k * dpr;
+      for (const i of page.items) {
+        const e = pull(i.x, i.y);
+        if (into && e >= 1 || !into && e >= .995) continue;
+        const [x, y] = warp(i.x, i.y, e), v = into ? clamp(e * (1 - e) * 4.4, 0, 1) : clamp(e, 0, 1) * .5, dir = Math.atan2(page.py - y, page.px - x), far = 1 + v * 1.7, thin = 1 / Math.sqrt(far), zoom = 1 - .55 * Math.max(0, e), turn = 1.15 * e;
+        for (let g = v > .25 ? 2 : 0; g >= 0; g--) { // two echoes behind it while it is fast
+          ctx.globalAlpha = seen * (g ? .16 / g * v : 1) * (1 - Math.max(0, e) ** 6);
+          const back = g * v * 13 / k, c = Math.cos(dir), n = Math.sin(dir);
+          ctx.setTransform(1, 0, 0, 1, (x - c * back) * s, (y - n * back) * s);
+          ctx.rotate(dir); ctx.scale(far, thin); ctx.rotate(turn - dir); ctx.scale(zoom, zoom);
+          ctx.drawImage(page.sheet, i.sx, i.sy, i.w, i.h, -i.w / 2, -i.h / 2, i.w, i.h);
+        }
+      }
+      reset(s);
+      // The line the page became. The pointer is the last thing left out there, and then it goes too.
+      const on = into ? clamp((t - .72) / .16, 0, 1) * clamp((1.2 - t) / .16, 0, 1) : clamp(t / .1, 0, 1) * clamp((.6 - t) / .3, 0, 1), half = LINE * (into ? .3 + .7 * on : settle(t / .3));
+      if (on > 0) {
+        ctx.globalAlpha = seen * on * .3; ctx.fillStyle = hex; ctx.beginPath(); ctx.roundRect(page.px - 6, page.py - half - 4, 12, half * 2 + 8, 6); ctx.fill();
+        ctx.globalAlpha = seen * on; ctx.fillStyle = body2; ctx.beginPath(); ctx.roundRect(page.px - 1.8, page.py - half, 3.6, half * 2, 1.8); ctx.fill();
       }
       ctx.globalAlpha = 1;
+      if (into && t > 1.08) { eye.glow = clamp((t - 1.08) / .3, 0, .6); eye.l = eye.r = clamp((t - 1.08) / .3, .03, 1); gaze(1); }
+      { // Its tip is where the real one is, at the size of the real one, until he takes it; the way back ends on the same spot.
+        const h = tip(), m = into ? settle((t - .98) / .42) : clamp(1 - (t - .1) / .82, 0, 1) ** 3, pull = into ? clamp((t - .3) / .68, 0, 1) ** 2 * (t < .98 ? 1 : 0) : 0;
+        const small = 15 / k / 21, z = small + (1 - small) * clamp(m, 0, 1.2), turn = REST + (into ? Math.PI * 2 * clamp((t - .98) / .3, 0, 1) : 0), dx = page.px - h.x, dy = page.py - h.y;
+        const hx = h.x - Math.cos(REST) * 21 * small, hy = h.y - Math.sin(REST) * 21 * small; // from the tip to the middle
+        dark = 0;
+        pointer(hx + (me.x - hx) * m + dx * pull * .25 + rand(-1, 1) * pull * 2, hy + (me.y - hy) * m + dy * pull * .25 + rand(-1, 1) * pull * 2, turn, { size: z, lit: .3 * m, swing: 0 });
+      }
+      if (!into && fly) { ctx.translate(me.x, me.y - (t / .35) ** 2 * H); at(him("happy"), -SIZE / 2, -SIZE / 2); }
     }
-    const ARROW = new Path2D("M0 0V22L5.5 17L9 25L13 23L9.5 15.5L17 15Z");
+
+    function arrive() {
+      path = null;
+      veil = 1;
+      dlg.classList.add("on");
+      if (calm || fly) return ready();
+      clear();
+      mode = "talk"; t = 0;
+      warm = ["happy", "idle", "annoyed", "fuming", "furious"];
+      eye.mood = eye.was = "meltdown"; eye.glow = Math.max(eye.glow, .4);
+      mid.hidden = true;
+      for (const r of rows) { const set = r.set; r.set = []; rewrite(r, W / 2, Math.abs(r.y - H / 2) / 900, set); } // his thoughts spread out from his eyes
+      speak("in", 2600);
+      if (stored("lazytype-game-quit")) { store("lazytype-game-quit", 0); type(voice, live.textContent = "You left in the middle, last time. I noticed."); }
+    }
 
     function loop(now) {
       frame = 0;
       const dt = Math.min((now - last) / 1000, .1);
       last = now;
       if (mode === "enter" || mode === "leave") {
-        t += dt;
-        const p = clamp(t / (calm ? .15 : path ? .7 : mode === "enter" ? 1.9 : .75), 0, 1);
-        veil = mode === "enter" ? clamp(p * 1.6, 0, 1) : clamp((1 - p) * 1.5, 0, 1);
-        eye.glow = mode === "enter" ? clamp(p * 2 - .5, 0, 1) : Math.min(eye.glow, veil);
-        if (mode === "enter") eye.l = eye.r = clamp(p * 4 - 1.4, .03, 1);
+        t += Math.min(dt, .034); // a slow first frame must not skip the move
+        const end = calm ? .15 : path ? .7 : mode === "enter" ? IN : OUT;
         draw(1);
-        if (p === 1) {
-          if (mode === "leave") return gone();
-          veil = 1;
-          path = null;
-          dlg.classList.add("on");
-          if (calm || fly) ready();
-          else { mode = "talk"; t = 0; clear(); eye.mood = eye.was = "meltdown"; mid.hidden = true; speak("in", 2300); }
+        if (t >= end) {
+          if (mode === "leave" && !prior) return gone();
+          if (mode === "enter" && prior) fooled();
+          else if (mode === "leave") { if (t > end + .55) { mode = "enter"; t = .1; } } // a fake exit: let him have his moment
+          else arrive();
         }
         return wake();
       }
-      if (mode === "talk") { // he says his line; a press skips it
-        t += dt;
-        if (t > 2.5) ready();
-      }
+      if (warm.length && !fly) look(warm.pop()); // one per frame, before they are needed
+      if (mode === "talk" && (t += dt) > 2.6) ready(); // he says his line; a press skips it
+      write(dt);
+      hide();
+      replayed += dt;
+      const glow = `rgb(${eye.tint.map((v) => Math.round(v / 8) * 8).join()})`;
+      if (glow !== lit) dlg.style.setProperty("--mood", lit = glow);
       if (!paused) {
-        if (stop > 0) stop -= dt; else acc += dt;
+        if (stop > 0) { stop -= dt; if (stop <= 0 && queued) { queued = false; if (mode === "play") flap(); } } else acc += dt;
         for (; acc >= STEP; acc -= STEP) step(STEP);
-        shake = shake < .3 ? 0 : shake * Math.exp(-9 * dt);
-      }
+        shake = shake < .3 ? 0 : shake * Math.exp(-10 * dt);
+      } else watch(dt);
       draw(paused ? 1 : acc / STEP);
-      if (!paused && !(calm && mode === "ready")) wake();
+      if (!(calm && (mode === "ready" || paused))) wake();
     }
     const wake = () => { if (!frame && !document.hidden) { last = performance.now(); frame = requestAnimationFrame((n) => { last = Math.min(last, n); loop(n); }); } };
 
     function close() {
-      if (mode === "leave") return;
+      if (prior) return gone();
+      if (!won && !fly && G.heat > .5 && G.time > 3) store("lazytype-game-quit", 1);
+      if (mode === "leave") return t > .1 ? gone() : undefined; // asked twice: at once
+      if (mode === "enter" && !path && t < .24) return gone(); // nothing has moved yet
       paused = false;
+      for (const c of [cols, words, bits, rings, acts]) c.length = 0;
+      strip = me.down = null; me.text = 0; dark = shake = eye.hop = stop = 0; typing = [];
+      me.y = clamp(me.y, 40, H - 40);
       mode = "leave"; t = 0;
-      cols = []; words = []; bits = []; strip = trick = null; dark = shake = eye.hop = 0;
       dlg.classList.remove("on");
-      if (fly) path = { back: true, y: Math.min(me.y, H + 40) }; else gather();
+      dlg.classList.add("taken");
+      if (boxed) path = { back: true, y: me.y }; else snapshot();
       wake();
     }
     function gone() {
+      if (api.now !== self) return;
       cancelAnimationFrame(frame);
+      mode = "leave";
       for (const [el, type, fn] of heard) el.removeEventListener(type, fn);
       audio?.close();
       dlg.close();
@@ -755,51 +1285,105 @@ var LazyGame = (() => {
       root.style.overflow = overflow;
       if (boxed && from) from.style.visibility = "";
       api.now = null;
-      back?.focus?.({ preventScroll: true });
+      if (entry && history.state?.lazygame) history.back();
+      if (back?.focus) {
+        if (!keys) { back.style.outline = "none"; back.addEventListener("blur", () => { back.style.outline = ""; }, { once: true }); }
+        back.focus({ preventScroll: true });
+      }
       done?.({ won });
     }
 
     const root = document.documentElement, overflow = root.style.overflow, heard = [];
     const on = (el, type, fn) => { el.addEventListener(type, fn); heard.push([el, type, fn]); };
-    const poke = () => { if (mode === "talk") { if (t > .4) ready(); } else if (!(calm && mode === "ready")) press(); };
+    const skip = () => { if (mode === "enter") t = 99; else if (mode === "leave") gone(); else return false; return true; };
+    const poke = () => { if (skip()) return; if (mode === "talk") { if (t > .15) ready(); } else if (!(calm && mode === "ready")) press(); };
     on(dlg, "cancel", (e) => { e.preventDefault(); close(); });
     on(dlg, "keydown", (e) => {
       e.stopPropagation();
+      if (e.key !== "Escape") keys = true;
       if (e.key === "Escape") { e.preventDefault(); return close(); } // a second Escape would close the dialog without the way back
-      const flight = e.code === "Space" || e.key === "ArrowUp" || e.key === "Enter";
+      const flight = e.code === "Space" || e.key === "ArrowUp" || e.key === "Enter", go = e.target.classList?.contains("go");
       if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(e.key) || e.code === "Space" && e.target.tagName !== "BUTTON") e.preventDefault();
       if (!flight || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (go && (mode === "over" || paused)) { e.preventDefault(); return press(); } // Again answers to the key going down, not coming up
       if (e.target.tagName === "BUTTON" && e.key !== "ArrowUp") return; // the button does its own thing
       e.preventDefault();
       poke();
     });
+    for (const type of ["pointermove", "pointerdown"]) on(dlg, type, (e) => { hand = { x: e.clientX, y: e.clientY }; });
     on(dlg, "pointerdown", (e) => {
+      keys = false;
       if (e.target.closest("button") || e.button) return;
       e.preventDefault();
       poke();
     });
+    for (const type of ["pointerover", "focusin"]) on(mid, type, (e) => { const b = e.target.closest("button"), r = b?.getBoundingClientRect(); hover = r && (type === "pointerover" || keys) ? { x: r.left + r.width / 2 } : null; });
+    on(mid, "pointerout", () => { hover = null; });
     on(document, "visibilitychange", () => { if (document.hidden) { pause(true); audio?.suspend(); } else { audio?.resume(); wake(); } });
-    on(window, "resize", () => { resize(); wake(); });
-    shut.onclick = close;
+    on(window, "resize", () => { if (mode === "enter") t = 99; if (mode === "leave") return gone(); resize(); wake(); });
+    // "Let me out" is one of his tricks. Escape, Back, "Close" and holding the button are not.
+    let outs = 0, dodges = 0, holding = 0, prior = null;
+    const slip = (x, y) => { shut.style.transform = x || y ? `translate(${x}px, ${y}px)` : ""; };
+    function plead() {
+      if (calm) return close();
+      if (mode === "enter" || mode === "leave" || mode === "talk") return;
+      const was = mode;
+      if (mode === "play") pause(true);
+      outs++;
+      remark("out");
+      if (outs === 1) { shut.textContent = "Please let me out"; answer("No.", was); dodges = 3; }
+      else if (outs === 2) { shut.textContent = "Let me stay"; slip(0, 0); feel("happy"); answer("See. You like it here.", was); setTimeout(() => { if (mode !== "win" && mode !== "won") feel(mode === "over" ? "fuming" : moodNow()); }, 1500); }
+      else if (outs === 3) { prior = { mode, paused }; snapshot(); mode = "leave"; t = 0; dlg.classList.remove("on"); }
+      else { answer("Fine. Leave.", was); feel("annoyed"); setTimeout(close, 900); }
+    }
+    function answer(text, was) {
+      if (was === "play" || paused) say(text, outs > 3 ? "" : "Your run is on hold.", outs > 3 ? [] : [["Go on", () => pause(false), "go"]]);
+      else { type(voice, text); voice.style.color = INK; voice.classList.add("on"); spoke = clock + 2; }
+      live.textContent = text;
+    }
+    function fooled() { // the page was back for a moment. He blinks, and it is gone again
+      const p = prior;
+      prior = null;
+      mode = p.mode; paused = p.paused; me.text = 0;
+      dlg.classList.add("on");
+      eye.l = eye.r = .03;
+      shut.textContent = "Let me out";
+      answer("You really thought.", p.mode);
+    }
+    shut.onclick = () => { if (!holding) plead(); };
+    plain.onclick = close;
+    on(shut, "pointerdown", () => { holding = 0; const id = setTimeout(() => { holding = 1; close(); }, 600); for (const type of ["pointerup", "pointercancel", "pointerleave"]) shut.addEventListener(type, () => clearTimeout(id), { once: true }); });
+    on(dlg, "pointermove", (e) => { // after the first no it keeps its distance, three times
+      if (!dodges || outs !== 1 || e.pointerType !== "mouse") return;
+      const r = shut.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (Math.hypot(e.clientX - x, e.clientY - y) > r.width * .8) return;
+      dodges--;
+      const [a, b] = [[-.3, .22], [-.12, .5], [-.55, .08]][dodges];
+      slip(innerWidth * a, innerHeight * b);
+    });
     sound.onclick = () => {
-      if (audio) { audio.close(); audio = null; } else { audio = new AudioContext(); beep(520, 780, .12, "sine"); }
-      sound.textContent = audio ? "Sound on" : "Sound off";
+      if (audio) { audio.close(); audio = null; } else { audio = new AudioContext(); beep(520, 780, .12); }
       sound.setAttribute("aria-pressed", String(!!audio));
       if (mode === "play") canvas.focus({ preventScroll: true });
     };
 
+    // The Back button leaves too. The extra entry is taken away again by every other way out.
+    let entry = true;
+    history.pushState({ ...history.state, lazygame: 1 }, "");
+    on(window, "popstate", () => { entry = false; mode === "leave" ? gone() : close(); });
+    dlg.classList.add("taken");
     dlg.showModal();
     root.style.overflow = "hidden";
     resize();
-    const r = from?.getBoundingClientRect();
-    if (fly) { path = { y: H * .45 }; if (from) from.style.visibility = "hidden"; } else gather();
-    if (!fly && r?.width) glyphs.push({ arrow: true, x: (r.left + r.width / 2) / k, y: (r.top + r.height / 2) / k, late: .3, turn: 4 });
+    me.y = me.py = H * .45;
     mid.hidden = true;
+    if (fly) { path = { y: H * .45 }; if (from) from.style.visibility = "hidden"; } else snapshot();
     canvas.focus({ preventScroll: true });
-    wake();
     // For the tests: tick(seconds) runs the rules without drawing, set() puts him in a given temper and round.
-    return api.now = { close, press, tick(s) { for (let n = Math.round(s / STEP); n-- > 0;) step(STEP); }, set: (o) => Object.assign(G, o),
-      get state() { return { mode, paused, fly, score, passed, clock, ...G, me, cols, words, W, H, trick, tricks, dark, strip, speed: speedOf(G.heat, G.round) * push, flap: flapOf(G.heat), gravity: gravityOf(G.heat), best, calm }; } };
+    const self = { close, press, worse, tick(s) { for (let n = Math.round(s / STEP); n-- > 0;) { stop = 0; step(STEP); } }, set: (o) => Object.assign(G, o),
+      get state() { return { mode, paused, fly, score, passed, clock, t, run, ...G, me, cols, words, W, H, TOP, LOW, acts, trick: telling() ?? acts[0], tricks, dark, strip, stood, speed: fly ? flightSpeed(passed) : speedOf(G.heat, G.round) * push, flap: fly ? -430 : flapOf(G.heat), gravity: fly ? 1480 : gravityOf(G.heat), best, calm }; } };
+    wake();
+    return api.now = self;
   }
 
   // Rage: quick clicks add up, being left alone wears it off.
@@ -890,7 +1474,7 @@ var LazyGame = (() => {
       }
       clearTimeout(cool);
       if (!clicks && Date.now() < mellow) clicks = -6; // after a win he can take more
-      clicks++;
+      clicks++; pokes++;
       if (!(LEVEL[clicks] >= 5)) {
         set(LEVEL[clicks] ?? 0);
         face.poke();
@@ -917,7 +1501,7 @@ var LazyGame = (() => {
       off = setTimeout(go, 1300); // the face says when he is ready; this is for a face that does not
       set(5);
     }
-    btn.addEventListener("click", hit);
+    btn.addEventListener("click", (e) => { if (e.clientX || e.clientY) hand = { x: e.clientX, y: e.clientY }; hit(); });
     return { hit };
   }
 
