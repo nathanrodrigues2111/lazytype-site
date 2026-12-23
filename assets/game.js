@@ -7,13 +7,13 @@
 // LazyGame.attach(face, { color, button }) wires clicks and Enter on a LazyFace: he gets angrier, says so, cools down, then snaps.
 //   color: () => "#rrggbb", his colour now. button: what to click, else the nearest button or the face's parent.
 //   rest: () => the mood he goes back to after being stroked, "idle" when left out. Returns { hit() }.
-// LazyGame.open({ color, from, done, fly }) starts one straight away. done({ won }) runs when it is closed. LazyGame.now: the running game.
+// LazyGame.open({ color, from, done, fly }) starts one straight away. done({ won, friend, spared }) runs when it is closed; friend: he has forgiven them, spared: he let them go once. LazyGame.now: the running game.
 var LazyGame = (() => {
-  if (typeof document !== "undefined" && document.currentScript?.src) for (const file of ["score.js", "taunts.js"]) {
-    const s = document.createElement("script");
-    s.src = document.currentScript.src.replace(/game\.js/, file);
-    document.head.append(s);
-  }
+  const SRC = typeof document !== "undefined" && document.currentScript?.src;
+  const sibling = (file, then) => { if (!SRC) return; const s = document.createElement("script"); s.src = SRC.replace(/game\.js/, file); s.onload = then; document.head.append(s); };
+  sibling("score.js", () => api.now?.listen()); sibling("taunts.js"); // after a refresh the game is there before its music
+  let called = false; // the leaderboard: asked for a little early, because its ticket has to be older than the run
+  const board = () => { if (typeof LazyBoard !== "undefined") LazyBoard.start(); else if (!called) { called = true; sibling("board.js", () => LazyBoard.start()); } };
   const FONT = '-apple-system, "Segoe UI Variable Display", Inter, system-ui, "Segoe UI", Roboto, sans-serif';
   const BEST = "lazytype-game-calm", SCORE = "lazytype-game-best"; // the round and seconds, and the score in the air
   const stored = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }; // storage can be blocked
@@ -52,7 +52,7 @@ var LazyGame = (() => {
       .lg-hud { position: absolute; left: 0; right: 0; top: max(20px, env(safe-area-inset-top)); display: grid; justify-items: center; gap: 8px; font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; color: #b4b4bb; transition: opacity .2s; }
       .lg-meter { width: min(260px, 28vw); height: 30px; }
       .lg-score { font-size: clamp(40px, 10vmin, 72px); font-weight: 600; line-height: 1; letter-spacing: -.045em; color: #f5f5f7; }
-      .lg-bar { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); display: flex; gap: 12px; }
+      .lg-bar { position: absolute; z-index: 1; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); display: flex; gap: 12px; }
       .lg-exit { margin-left: auto; display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; font-size: 12px; color: #9a9aa2; }
       @media (orientation: portrait), (max-width: 1000px) { .lg-exit { flex-direction: column; align-items: flex-end; gap: 10px; } }
       @media (max-width: 480px) { .lg .lg-exit button { max-width: 29vw; } .lg .lg-exit button { padding: 0 9px; font-size: 13px; line-height: 1.05; white-space: normal; text-align: center; } }
@@ -71,6 +71,7 @@ var LazyGame = (() => {
       .lg button { all: unset; box-sizing: border-box; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; ${CAP.box} ${CAP.dark}
         height: 44px; min-width: 44px; padding: 0 15px; font: 600 15px/1 ${FONT}; color: #f5f5f7; white-space: nowrap; transition: transform .3s cubic-bezier(.3, 1.9, .5, 1), box-shadow .09s, filter .2s; }
       .lg button.go { ${CAP.go} color: var(--on); }
+      .lg-row button.quiet { background: none; box-shadow: none; color: #c7c7cd; padding: 0 12px; font-size: 16px; font-weight: 500; } .lg-row button.quiet:active { transform: none; box-shadow: none; opacity: .6; }
       .lg button:hover { filter: brightness(1.14); }
       .lg button:active, .lg button.down { transform: translateY(5px); ${CAP.pressed} transition-duration: .05s; }
       .lg:not(.lg-keys) .go:focus-visible { outline: none !important; }
@@ -168,10 +169,15 @@ var LazyGame = (() => {
     win: [""],
   };
   const ASK = ["Please let me out", "Pretty please", "I said please"], NOPE = ["No. But that was polite.", "Still no. Still polite.", "Aww. No."], STAY = ["See? I knew you liked it here.", "Aww. You want to stay."], FOOLED = ["You really thought I would let you out?", "Ha! Every single time.", "You pressed it AGAIN?"];
+  const FRIEND = ["Good game. Come back any time.", "Still friends. I checked.", "Back already? I'll be right here."];
   const LAUGH = ["Ow. Again?","Hahaha. Oops.","My fault. I was looking at the view.","We crashed! That was fun."];
   const CLOSE = [[15,"Not even close."],[35,"Aww. Nice try."],[60,"Halfway to nowhere."],[80,"Ooh. So close."],[101,"You almost got out!"]];
 
-  const BORED = ["Okay, I am bored. You can go.", "Fine. Go. But say sorry next time."], TIRED = "Okay, {r} refreshes. You win. Go.";
+  const BORED = ["Okay, I am bored. You can go.", "Fine. Go. But say sorry next time."];
+  const ONCE = ["Ugh, fine. Go. This happens once.", "Five times? Okay, that's just sad. Out.", "One exception. Don't get used to it."], LATER = ["You had your one exception. Hope it was worth it.", "Nope. I was nice once. Never again."];
+  const SPARED = "lazytype-game-spared";
+  let nice = false; // also when storage is blocked
+  const spent = () => nice || stored(SPARED) === 1;
   const FRESH = ["You thought you could escape?", "You thought refresh would work?", "Refresh again? Cute.", "It did not work the first time either.", "That is {r} refreshes. I am still here.", "You know I live here, right?", "Keep going. That button is not scared of you.", "Still me.", "Hi. Again.", "Did you miss me?", "Refresh number {r}. I am counting."];
   // He has you: kept for this tab, and in the installed app, which has no tab to come back to, for a few minutes.
   const HELD = "lazytype-held", APP = matchMedia("(display-mode: standalone)").matches;
@@ -250,15 +256,30 @@ var LazyGame = (() => {
     const eye = { x: 0, y: 0, l: 1, r: 1, glow: 0, mood: "meltdown", was: "meltdown", mix: 1, hop: 0, act: "", acting: 0, blink: 3, lean: 1, tint: rgb(RED) };
     if (!(best?.round >= 1 && best.secs >= 0)) best = null;
     const boxed = fly; // he starts in his box and goes back to it, instead of dropping in from above
+    const site = holds; // only there is a leaderboard
+    let trace = { flaps: [], stacks: [], words: [] }, part = false, result = null, panel = null; // what the server needs to believe a run; part: it began before a refresh
+    const ms = () => Math.round(G.time * 1000), enter = (list, value) => { result = part || typeof LazyBoard === "undefined" ? null : LazyBoard.offer(list, value, { time: ms(), high: H, ...trace }); return !!result; };
+    if (site) board();
     if (calm || fly) holds = false;
     let lost = again?.lost || 0, inside = again?.inside || 0, kept = again, bored = false; // how much of this he has had
     const times = again ? (again.times || 0) + 1 : 0, OPEN = 1.7; // OPEN: how long his eyes take before he speaks
-    const free = () => calm || fly || forgiven || bored || tamed;
-    const remember = () => { if (holds && !won && !free() && mode !== "leave" && mode !== "gone" || prior) hold({ times, lost, inside, round: G.round, ...(mode === "play" ? { heat: G.heat, time: G.time } : {}) }); };
-    function bore(text = pick(BORED)) { // he lets you go. His idea, of course
+    const free = () => calm || fly || forgiven || bored || spared || tamed;
+    let asks = (again?.asks || 0) + (again ? 1 : 0), saidNo = -1e9, spared = false; // how often you asked to get out: the button, or a refresh
+    const remember = () => { if (holds && !won && !free() && mode !== "leave" && mode !== "gone" || prior) hold({ times, asks, lost, inside, round: G.round, ...(mode === "play" ? { heat: G.heat, time: G.time } : {}) }); };
+    function bore() { // he lets you go. His idea, of course
       if (bored) return;
       bored = true; hold(null);
-      utter(text, 6000); eye.act = "sulk"; eye.acting = 2.4;
+      utter(pick(BORED), 6000); eye.act = "sulk"; eye.acting = 2.4;
+    }
+    function spare() { // one time in his life: everything stops, he sighs, the door opens and you are out
+      spared = nice = true; store(SPARED, 1); hold(null);
+      if (paused) { paused = false; holding2 = false; music?.hold(false); quiet(false); }
+      say(""); clear();
+      mode = "talk"; t = -99; again = null;
+      eye.act = "sulk"; eye.acting = 2.6;
+      music?.hush(); ding(330, 150, .7, "sine", .06);
+      utter(pick(ONCE), 9000, true);
+      setTimeout(() => { if (api.now === self && mode === "talk") close(); }, 3200);
     }
     const watching = !calm && !fly && setInterval(() => { if (document.hidden) return; inside++; remember(); if (inside >= 360 && (paused || mode === "ready" || mode === "over")) bore(); }, 1000);
     let R = 12, HALF = 16; // hit circle and half height of whoever is flying
@@ -272,22 +293,29 @@ var LazyGame = (() => {
       try {
         audio = new AudioContext({ latencyHint: "interactive" });
         master = audio.createGain();
-        master.gain.value = 0; master.gain.setTargetAtTime(.85, audio.currentTime, .02);
+        master.gain.value = 0; master.gain.setTargetAtTime(.85, audio.currentTime, .06);
         music = LazyScore.create(audio);
         music.out.connect(master).connect(audio.destination);
         tickers = setInterval(() => music?.tick(), 25);
       } catch { audio = music = null; }
     }
     let master = null, ring = 0;
-    const tap = () => { if (audio?.state === "suspended" && !paused && !document.hidden) audio.resume(); };
+    // On unless muted by hand. Browsers keep a page silent until its first tap or key, also after a refresh, so every one of them asks again.
+    let quieted = false; // by us, in a pause or a hidden tab
+    const tap = () => {
+      if (muted || quieted || document.hidden || mode === "gone") return;
+      if (!audio) { tune(); if (music) { music.rate(fly ? flightBpm(passed) / 148 : rateOf(G.round)); if (mode === "play") music.play(fly ? "flight" : air, beat); else if (mode === "talk" || mode === "ready") music.drop(); } }
+      if (audio && audio.state !== "running") audio.resume().catch(() => {});
+    };
     function quiet(on, then) { // never a raw cut: down in a moment, then stop the clock
       if (!audio) return;
       const now = audio.currentTime;
+      quieted = on;
       clearTimeout(quiet.t);
       master.gain.cancelScheduledValues(now);
       if (on) { master.gain.setTargetAtTime(0, now, .018); quiet.t = setTimeout(() => { audio?.suspend(); then?.(); }, 90); } else { audio.resume(); master.gain.setTargetAtTime(.85, now, .03); }
     }
-    function silence() { const a = audio; clearInterval(tickers); if (a) { master.gain.cancelScheduledValues(a.currentTime); master.gain.setTargetAtTime(0, a.currentTime, .03); setTimeout(() => a.close(), 220); } audio = music = null; }
+    function silence() { const a = audio; clearInterval(tickers); if (a) { master.gain.cancelScheduledValues(a.currentTime); master.gain.setTargetAtTime(0, a.currentTime, .03); setTimeout(() => a.close(), 220); } audio = music = null; quieted = false; }
     const buzz = (ms) => { if (!calm && !muted && coarse) navigator.vibrate?.(ms); };
 
     // Drawn once at screen size, then only copied.
@@ -432,6 +460,7 @@ var LazyGame = (() => {
       nextTrick = 2.4; tricks = 0; dark = 0; push = 1; coolSaid = stood = slowSaid = longed = false; omen = null;
       Object.assign(G, { heat: 1, time: 0 });
       Object.assign(me, { y: H * .45, py: H * .45, v: 0, a: 0, lit: 0, text: 0, ghosts: [], down: null });
+      trace = { flaps: [], stacks: [], words: [] }; part = false;
       plan = { x: me.x + PITCH - COL / 2, y: H / 2, n: 0 }; // passes on the drop
       beat = -4; air = want = "furious"; floating = fly;
       if (!fly) feel("furious");
@@ -810,7 +839,7 @@ var LazyGame = (() => {
         const x = make("button", cls, text);
         x.type = "button";
         x.onclick = fn;
-        if (cls) x.append(make("i", "", "Space"));
+        if (cls === "go") x.append(make("i", "", "Space"));
         if (!calm) x.animate([{ transform: "translateY(26px) scale(.9)" }, {}], { duration: 520, delay: i * 50, easing: "cubic-bezier(.3, 1.7, .5, 1)", fill: "backwards" });
         return x;
       }));
@@ -821,7 +850,7 @@ var LazyGame = (() => {
     function ready() {
       clear();
       mode = "ready"; t = 0;
-      if (kept) { G.round = kept.round || 1; if (kept.heat > 0) Object.assign(G, { heat: Math.min(1, kept.heat + .1), time: kept.time || 0 }); kept = null; show(); } // it does not make him less mad
+      if (kept) { G.round = kept.round || 1; if (kept.heat > 0) Object.assign(G, { heat: Math.min(1, kept.heat + .1), time: kept.time || 0 }); kept = null; part = true; show(); } // it does not make him less mad
       say("");
       const tip = fly ? "" : "You are trapped. Fix typos to calm him down.";
       if (calm) say(fly ? "Want to fly?" : tip, fly ? `${how} to flap.` : "", [[fly ? "Fly" : "Play", start, "go"]]);
@@ -873,6 +902,7 @@ var LazyGame = (() => {
       return true;
     }
     function flap() {
+      trace.flaps.push(ms());
       floating = false;
       const was = me.v;
       me.v = fly ? -430 : flapOf(G.heat);
@@ -883,6 +913,7 @@ var LazyGame = (() => {
       ding(300, 360, .05, "triangle", .05);
     }
     function press() {
+      if (panel) return;
       if (paused) return pause(false);
       if (mode === "ready" || mode === "over") start(); // not while you still fall: that press was meant as a flap
       else if (mode === "play") { if (stop > 0) queued = true; else flap(); } // nothing pressed during a hit pause is lost
@@ -904,7 +935,7 @@ var LazyGame = (() => {
     const jolt = (n, s = .05) => { if (!calm) { shake = Math.max(shake, n); stop = s; } };
     function fix(o) {
       o.fixed = 1e-6;
-      run++; idle = 0;
+      run++; idle = 0; trace.words.push(ms());
       chain();
       if (Math.random() < .6) remark(fly ? "glad" : "fixed", o.good);
       me.lit = 1; me.text = .16; me.d.vx -= 160;
@@ -950,7 +981,8 @@ var LazyGame = (() => {
       if (fly) {
         const first = score > top;
         if (first) store(SCORE, top = score);
-        say(`${score}. ${told}`, first ? "Our best so far." : `Our best is ${top}.`, [["Again", start, "go"], ["Maybe later", close], ...(won ? [["Again, but worse", worse]] : [])]);
+        say(`${score}. ${told}`, first ? "Our best so far." : `Our best is ${top}.`, [["Again", start, "go"], ["Maybe later", close], ...(won ? [["Again, but worse", worse]] : []), ...top10()]);
+        if (enter("fly", score)) { const mine = result; setTimeout(() => { if (api.now === self && mode === "over" && !paused) players(mine); }, 1100); }
         marks = report(first && passed > 2 ? line("flew") ?? "" : "", ["NEW", "BEST"]);
       } else {
         const cold = 1 - G.heat, n = Math.round(cold * 100), again = !!killer && lastDeath === killer, was = count("lazytype-game-last"), top = count("lazytype-game-calmest"), record = tries > 1 && n > top && n >= 10;
@@ -959,7 +991,7 @@ var LazyGame = (() => {
         if (n > top) store("lazytype-game-calmest", n);
         feel("fuming");
         const f = facts(), { head, text } = typeof LazyTaunts === "undefined" ? { head: CLOSE.find(([m]) => n < m)[1], text: told } : LazyTaunts.loss({ ...f, s: Math.max(1, Math.round(G.time)), p: n, l: tries > 1 ? was : n, record, again });
-        say(head.replaceAll("% calm", "%\u00a0calm"), "", [["Again", start, "go"], ["Let me out", plead]], cold);
+        say(head.replaceAll("% calm", "%\u00a0calm"), "", [["Again", start, "go"], ["Let me out", plead], ...top10()], cold);
         when.textContent = "";
         if (++lost >= 12 || inside >= 360) setTimeout(() => { if (api.now === self && mode === "over") bore(); }, 2600);
         remember();
@@ -968,11 +1000,24 @@ var LazyGame = (() => {
       }
       live.textContent = `${title.textContent} ${note.hidden ? "" : note.textContent} ${marks}`;
     }
+    // The three letters and the board, over everything but his two buttons.
+    const top10 = () => (site && typeof LazyBoard !== "undefined" && LazyBoard.on ? [["Top players", () => players(null, null, fly ? "fly" : "calm"), "quiet"]] : []);
+    function players(mine, then, list) {
+      if (panel) return;
+      const hidden = mid.hidden, talks = voice.classList.contains("on");
+      result = null;
+      mid.hidden = hud.hidden = true; voice.classList.remove("on"); spoke = 1e9;
+      panel = LazyBoard.panel(ui, { board: list, result: mine, mad: !free(),
+        beat: () => { const len = 60 / (fly ? flightBpm(0) : BPM[air]); return [(1 - (((beat % 1) + 1) % 1)) * len, len]; },
+        tick: (up) => ding(up > 0 ? 880 : 740, up > 0 ? 880 : 740, .05, "triangle", .05),
+        end: () => { panel = null; hud.hidden = false; if (then) return then(); mid.hidden = hidden; if (talks) voice.classList.add("on"); seat(); (row.querySelector(".quiet") ?? row.firstChild ?? canvas).focus({ preventScroll: true }); } });
+    }
     // The end of the fight is a small scene. A press finishes the line, the next one goes on.
     const SCENES = [["You poked me {c} times.","And then you fixed everything.","...","*Okay. I forgive you. You can go.","Sorry I yelled. Here, take this back."],["You did it again.","I tried to stay mad. I really did.","*I forgive you. Again.","Here. Your pointer."],["I was going to yell some more.","But I do not feel like it.","...","*We are good.","This is yours. Sorry."],["You came back.","Even after all that yelling.","*Okay. Friends?","Take your pointer. Be nice with it."],["Fine. FINE. You win.","...","*Come here. I forgive you.","And please stop poking me."]];
     const INVITES = ["I may have overreacted. Fly with me?","That was a lot of yelling. Want to fly?","I feel better now. Want to fly?","No more fighting. Fly with me?","I know something more fun. Fly with me?"];
     function win() {
       mode = "win"; t = 0; won = true; hold(null);
+      if (G.round === 1) enter("calm", Math.round(G.time * 10) / 10);
       G.heat = 0;
       acts = []; strip = null; dark = 0; push = 1; topic = null;
       const wins = count("lazytype-game-friend"), lines = [...SCENES[wins ? 1 + (wins - 1) % (SCENES.length - 1) : 0]];
@@ -992,14 +1037,14 @@ var LazyGame = (() => {
     }
     function tell(h) {
       const p = peace;
-      if (typing.some((q) => q.loud) || (p.hold -= h) > 0) return;
+      if (panel || typing.some((q) => q.loud) || (p.hold -= h) > 0) return;
       if (++p.i < p.lines.length) {
         let text = p.lines[p.i];
         if (text[0] === "*") { text = text.slice(1); forgive(); }
         if (p.i === p.lines.length - 1) { me.sv += 7; me.lit = 1; }
         utter(typeof LazyTaunts === "undefined" ? text.replace(/\{\w\}/g, "many") : LazyTaunts.fill(text, facts({ n: Math.max(1, tries - count("lazytype-game-friend")) })), 1e9, true);
         p.hold = text === "..." ? .7 : p.i === p.lines.length - 1 ? .9 : 1.05;
-      } else offer();
+      } else if (result) players(result, offer); else offer();
     }
     function offer() {
       mode = "won";
@@ -1008,13 +1053,13 @@ var LazyGame = (() => {
       if (first) store(BEST, best = { round: G.round, secs });
       const at = (r) => (r > 1 ? ` in round ${r}` : "");
       last2 = `Out in ${secs} s${at(G.round)}. ${first ? "Your best escape." : `Your best: ${best.secs} s${at(best.round)}.`}`;
-      say(" ", last2, [["Fly", accept, "go"], ["Maybe later", close], ...(window.LazyInstall?.ready ? [["Install", keep]] : [])], 1); // on the site, when the browser offers it
+      say(" ", last2, [["Fly", accept, "go"], ["Maybe later", close], ...(window.LazyInstall?.ready ? [["Install", keep]] : []), ...top10()], 1); // on the site, when the browser offers it
       mid.classList.add("under");
       marks = report("");
       utter(peace.invite, 1e9);
       live.textContent = `${peace.invite} ${last2} ${marks}`;
     }
-    async function keep() { const b = [...row.children].at(-1); if (await window.LazyInstall.install()) b.remove(); else b.disabled = true; }
+    async function keep() { const b = [...row.children].find((x) => x.textContent === "Install"); if (await window.LazyInstall.install()) b.remove(); else b.disabled = true; }
     function accept() {
       if (mode !== "won") return;
       mid.hidden = true; mid.classList.remove("under");
@@ -1122,7 +1167,7 @@ var LazyGame = (() => {
         }
         if (!c.done && c.x + COL < me.x - R) {
           c.done = true; c.lit = .35;
-          passed++;
+          passed++; trace.stacks.push(ms());
           if (fly) { score++; if (c.near < 9) { remark("wee"); me.sv += 5; music?.near(); } if (passed === 18) remark("far"); if (passed % 9 === 4) comment("glad", 2200); }
           else if (c.near < 7) { me.d.vx += 520; me.sv += 6; me.lit = .7; if (Math.random() < .5) remark("near"); nag("near"); temper(HEAT.near); music?.near(); } // that was its paint
           else temper(-COOL.gap * coolOf(G.round));
@@ -1264,7 +1309,7 @@ var LazyGame = (() => {
         for (const [lw, a] of [[9, .12], [5, .22], [2.2, 1]]) { ctx.globalAlpha = a * strong; ctx.lineWidth = lw; ctx.stroke(p); }
       }
       ctx.fillStyle = "#fff"; ctx.globalAlpha = strong; ctx.beginPath(); ctx.arc(you, y, 2.6, 0, 7); ctx.fill();
-      const to = peace || mode === "won" ? 1 : mode === "over" || mode === "fall" ? 0 : .08 + (1 - heat) ** 1.5 * .5;
+      const to = peace || spared || mode === "won" ? 1 : mode === "over" || mode === "fall" ? 0 : .08 + (1 - heat) ** 1.5 * .5;
       ajar += (to - ajar) * (calm ? 1 : to < ajar ? .45 : .07);
       const x = end + 9 / k, top = y - tall / 2, a = ajar * 1.25, leaf = dw * Math.cos(a), dip = tall * .16 * Math.sin(a);
       ctx.globalAlpha = 1; ctx.fillStyle = "#000"; ctx.fillRect(x, top, dw, tall);
@@ -1606,9 +1651,10 @@ var LazyGame = (() => {
         return wake();
       }
       if (warm.length && !fly) look(warm.pop()); // one per frame, before they are needed
-      if (mode === "talk" && again && t < 0 && t + dt >= 0) {
-        if (times >= 12) bore(LazyTaunts.fill(TIRED, { r: times }));
-        else utter((FRESH[times - 1] ?? FRESH[7 + (times - 1) % 4]).replace("{r}", times), 9000, true);
+      if (mode === "talk" && again && !spared && t < 0 && t + dt >= 0) {
+        const more = [...FRESH.slice(7), ...(spent() ? LATER : [])];
+        if (asks >= 5 && !spent()) spare(); else utter((FRESH[times - 1] ?? more[(times - 8) % more.length]).replace("{r}", times), 9000, true);
+        saidNo = performance.now();
       }
       if (mode === "talk" && (t += dt) > 3.4 && !typing.some((q) => q.loud)) ready(); // he says his line; a press skips it
       write(dt);
@@ -1632,7 +1678,7 @@ var LazyGame = (() => {
     function close() {
       if (holds) hold(null);
       if (prior) return gone();
-      if (!won && !fly && G.heat > .5 && G.time > 3) { store("lazytype-game-quit", 1); store("lazytype-game-fled", 1); }
+      if (!won && !fly && !spared && !bored && G.heat > .5 && G.time > 3) { store("lazytype-game-quit", 1); store("lazytype-game-fled", 1); }
       if (mode === "leave") return t > .1 ? gone() : undefined; // asked twice: at once
       if (mode === "enter" && !path && t < .24) return gone(); // nothing has moved yet
       paused = false;
@@ -1650,7 +1696,7 @@ var LazyGame = (() => {
       cancelAnimationFrame(frame);
       clearInterval(watching); if (holds) hold(null);
       mode = "gone";
-      for (const [el, type, fn] of heard) el.removeEventListener(type, fn);
+      for (const [el, type, fn, early] of heard) el.removeEventListener(type, fn, early);
       silence();
       dlg.close();
       dlg.remove();
@@ -1663,13 +1709,13 @@ var LazyGame = (() => {
         if (!keys) { back.style.outline = "none"; back.addEventListener("blur", () => { back.style.outline = ""; }, { once: true }); }
         back.focus({ preventScroll: true });
       }
-      done?.({ won: won || bored });
+      done?.({ won: won || bored, friend: won || fly, spared });
     }
 
     const root = document.documentElement, overflow = root.style.overflow, heard = [];
     const on = (el, type, fn) => { el.addEventListener(type, fn); heard.push([el, type, fn]); };
     const skip = () => { if (mode === "enter") t = 99; else if (mode === "leave") gone(); else return false; return true; };
-    const poke = () => { if (skip()) return; if (mode === "win") { if (!finish()) peace.hold = 0; return; } if (mode === "won") return; if (mode === "talk") { if (!finish() && t > .15) ready(); } else if (!(calm && mode === "ready")) press(); };
+    const poke = () => { if (panel || skip()) return; if (mode === "win") { if (!finish()) peace.hold = 0; return; } if (mode === "won") return; if (mode === "talk") { if (!finish() && t > .15) ready(); } else if (!(calm && mode === "ready")) press(); };
     // While he is mad, Escape gets a no, every time. Ways out: "Let me out" gives in after a while, holding it, Back, and "Close" for keyboard and
     // screen reader users.
     // The browser closes a dialog by itself when Escape comes twice; whatever way it happens, the way out is the same.
@@ -1695,9 +1741,9 @@ var LazyGame = (() => {
     on(dlg, "keydown", (e) => {
       e.stopPropagation();
       if (e.key !== "Escape") keys = true;
-      tap();
       if (e.key.toLowerCase() === "m" && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return sound.click(); }
-      if (e.key === "Escape") { e.preventDefault(); return escape(e.repeat); }
+      if (e.key === "Escape") { e.preventDefault(); return panel ? panel.close() : escape(e.repeat); }
+      if (panel) return;
       const flight = e.code === "Space" || e.key === "ArrowUp" || e.key === "Enter", go = e.target.classList?.contains("go");
       if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(e.key) || e.code === "Space" && e.target.tagName !== "BUTTON") e.preventDefault();
       if (!flight || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1718,13 +1764,13 @@ var LazyGame = (() => {
     });
     on(dlg, "pointerdown", (e) => {
       keys = false;
-      tap();
       if (e.target.closest("button") || e.button) return;
       e.preventDefault();
       poke();
     });
     for (const type of ["pointerover", "focusin"]) on(mid, type, (e) => { const b = e.target.closest("button"), r = b && glass(b.getBoundingClientRect()); hover = r && (type === "pointerover" || keys) ? { x: r.left + r.width / 2 } : null; });
     on(mid, "pointerout", () => { hover = null; });
+    for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) { window.addEventListener(type, tap, true); heard.push([window, type, tap, true]); }
     on(document, "visibilitychange", () => { if (document.hidden) { if (mode === "play" && !paused) { pause(true); away = true; } quiet(true); } else { if (away) { away = false; comment("tab"); } if (!paused || holding2) quiet(false); wake(); } });
     on(window, "blur", () => pause(true)); // another window has the keys now
     on(dlg, "contextmenu", (e) => e.preventDefault()); // a menu over the page would take the keys while he flies on
@@ -1744,14 +1790,17 @@ var LazyGame = (() => {
     const slip = (x, y) => { shut.style.transform = x || y ? `translate(${x}px, ${y}px)` : ""; };
     function plead() {
       if (free()) return close();
+      panel?.close();
       if (mode === "enter" || mode === "leave" || mode === "talk") return;
       const was = mode;
       if (mode === "play") { holding2 = true; pause(true, true); music?.hold(true); }
       else if (mode === "over") { }
+      if (performance.now() - saidNo > 2000) { asks++; if (asks >= 5 && !spent()) return spare(); } // only a no that could be read counts
+      saidNo = performance.now(); remember();
       outs++;
       remark("out");
       const step = outs % 3, more = Math.floor((outs - 1) / 3); // no, then a joke, then an exit that is not one, and round again
-      if (step === 1) { shut.textContent = ASK[more % ASK.length]; answer(NOPE[more % NOPE.length], was); dodges = 3; }
+      if (step === 1) { shut.textContent = ASK[more % ASK.length]; answer(asks > 5 && spent() ? LATER[more % LATER.length] : NOPE[more % NOPE.length], was); dodges = 3; }
       else if (step === 2) { shut.textContent = "Let me stay"; slip(0, 0); feel("happy"); answer(STAY[more % STAY.length], was); setTimeout(() => { if (!peace) feel(mode === "over" ? "fuming" : moodNow()); }, 1500); }
       else { prior = { mode, paused }; snapshot(); mode = "leave"; t = 0; dlg.classList.remove("on"); }
     }
@@ -1766,7 +1815,7 @@ var LazyGame = (() => {
       mode = p.mode; paused = p.paused; me.text = 0;
       dlg.classList.add("on");
       eye.l = eye.r = .03;
-      shut.textContent = "Let me out";
+      shut.textContent = "Let me out"; saidNo = performance.now();
       answer(FOOLED[(Math.floor(outs / 3) - 1) % FOOLED.length], p.mode);
     }
     shut.onclick = plead;
@@ -1783,7 +1832,7 @@ var LazyGame = (() => {
       muted = !muted;
       store("lazytype-game-mute", muted ? 1 : 0);
       if (muted) { silence(); if (mode !== "enter" && mode !== "leave" && !peace) comment("mute"); }
-      else { tune(); tap(); if (mode === "play" && !paused) music?.play(fly ? "flight" : air, beat); if (music) { music.rate(fly ? flightBpm(passed) / 148 : rateOf(G.round)); } }
+      else { quieted = paused && !holding2; tap(); }
       sound.setAttribute("aria-pressed", String(!muted));
       if (mode === "play") canvas.focus({ preventScroll: true });
     };
@@ -1806,7 +1855,7 @@ var LazyGame = (() => {
     if (fly) { path = { y: H * .45 }; if (from) from.style.visibility = "hidden"; } else if (!again) snapshot();
     canvas.focus({ preventScroll: true });
     // For the tests: tick(seconds) runs the rules without drawing, set() puts him in a given temper and round.
-    const self = { close, say: (text) => utter(text, 3000), get slide() { return slide; }, press, worse, get music() { return music; }, get ctx() { return audio; }, tick(s) { for (let n = Math.round(s / STEP); n-- > 0;) { stop = 0; step(STEP); } }, set: (o) => Object.assign(G, o),
+    const self = { close, listen: tap, say: (text) => utter(text, 3000), get slide() { return slide; }, press, worse, get music() { return music; }, get ctx() { return audio; }, tick(s) { for (let n = Math.round(s / STEP); n-- > 0;) { stop = 0; step(STEP); } }, set: (o) => Object.assign(G, o),
       get state() { return { mode, paused, fly, score, passed, clock, t, run, ...G, me, cols, words, W, H, TOP, LOW, acts, trick: telling() ?? acts[0], eye, forgiven, combo, longest, flaps, inTime, tricks, dark, strip, stood, speed: fly ? flightSpeed(passed) : speedOf(air, G.round) * push, air, beat, flap: fly ? -430 : flapOf(G.heat), gravity: fly ? 1480 : gravityOf(G.heat), best, calm }; } };
     api.now = self;
     if (again) arrive(); // no way in: you never left
@@ -1831,7 +1880,7 @@ var LazyGame = (() => {
     }
     tip.setAttribute("role", "status");
     document.body.append(tip);
-    let clicks = 0, level = 0, cool = 0, quiet = 0, busy = false, mellow = 0, stroked = 0, offer = 0, was = null, told3 = false, met = false;
+    let clicks = 0, level = 0, cool = 0, quiet = 0, busy = false, stroked = 0, offer = 0, was = null, told3 = false, met = false;
     const talk = typeof LazyBubble === "undefined" ? null : LazyBubble.mount(document.body, { face, color: color?.(), theme: () => (lum((getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) ?? [0, 0, 0]).slice(0, 3).map(Number)) > .4 ? "light" : "amoled") });
 
     function speak(text, tone = "calm") {
@@ -1895,17 +1944,24 @@ var LazyGame = (() => {
     });
 
     function launch(again) {
-      open({ color, from: btn, holds, again, done: ({ won }) => {
+      open({ color, from: btn, holds, again, done: ({ won, friend, spared }) => {
         clicks = level = 0;
         busy = false;
-        face.rage?.(0);
-        if (won) { mellow = performance.now() + 600000; tamed = true; }
-        setTimeout(speak, 1700, won ? pick(["Bye! Come back soon.", "That was fun. See you!", "See you later, friend."]) : pick(VOICE.bye), won ? "happy" : "annoyed");
+        face.rage?.(0, friend ? "happy" : spared && rest()); // a friend comes back happy, from the first frame; if he let you go he is just himself
+        if (won) tamed = true;
+        if (spared) return;
+        if (!friend) return void setTimeout(speak, 1700, pick(VOICE.bye), "annoyed");
+        pokes = 0;
+        const n = (count("lazytype-game-bye") + 1 + Math.floor(Math.random() * (FRIEND.length - 1))) % FRIEND.length; // never the last one again
+        store("lazytype-game-bye", n);
+        setTimeout(speak, 500, FRIEND[n], "happy");
+        setTimeout(() => { if (!busy && !clicks) face.mood(rest()); }, 9000);
       } });
     }
     function hit() {
       if (busy || api.now) return;
       stroked = 0;
+      if (holds && (flies || clicks === 4)) board();
       if (flies && performance.now() < offer) {
         busy = true; offer = 0;
         hush(); talk?.hide();
@@ -1913,8 +1969,7 @@ var LazyGame = (() => {
       }
       clearTimeout(cool);
       const friend = count("lazytype-game-friend");
-      if (!clicks && friend && !told3) { told3 = true; clicks = -5; speak("Hey. We talked about this.", "annoyed"); } // a friend gets a few more
-      if (!clicks && performance.now() < mellow) clicks = -6;
+      if (!clicks && friend && !told3) { told3 = true; speak("Hey. We talked about this.", "annoyed"); }
       clicks++; pokes++;
       if (!(LEVEL[clicks] >= 5)) {
         set(LEVEL[clicks] ?? 0);

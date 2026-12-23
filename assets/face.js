@@ -1,6 +1,6 @@
 // The LazyType face: a pure black tile (OLED pixels off) with two glowing eyes. The eye shape shows the mood, springs move everything.
 // LazyFace.mount(container, { size, color }) -> { el, mood(name), look(clientX, clientY), poke(), rage(level), resize(px), setColor(hex), destroy() }
-// rage(0 to 5) overrides the mood until rage(0). Level 5 ends with him out of view and a bubbling "lazyface-launch" event on el.
+// rage(0 to 5) overrides the mood until rage(0). rage(0, "happy"): he was calmed: that mood at once, nothing red on the way. Level 5 ends with him out of view and a bubbling "lazyface-launch" event on el.
 // LazyFace.draw(ctx, size, color) paints the resting face on a canvas. LazyFace.drawPose(ctx, x, y, size, { color, mood, tilt, squash })
 // paints any mood centred on x, y (tilt in degrees, squash < 0 flat, > 0 tall). Both also work in a service worker.
 // Styles are set through the CSSOM only, so strict page CSP and page CSS cannot touch it. No ids, no innerHTML.
@@ -602,8 +602,21 @@ var LazyFace = (() => {
       aim();
       life();
     }
-    function rage(to) {
+    function rage(to, then) {
       to = clamp(Math.round(to) || 0, 0, 5);
+      if (then && !to && !gone) {
+        stop();
+        level = squint = crouch = 0;
+        away = back = false;
+        pull = -GRAVITY;
+        name = base = MOODS[then] ? then : "idle";
+        pose = MOODS[base];
+        retint();
+        ink = want.slice(); heat = heatTo; via = null;
+        aim();
+        settle();
+        return life();
+      }
       if (gone || to === level || level === 5 && to) return; // a meltdown only ends with rage(0)
       const flew = away || pull > 0;
       stop();
