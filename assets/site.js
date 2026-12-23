@@ -26,15 +26,16 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
   const ta = $("line-text"), line = $("line"), box = $("live"), fix = $("line-fix"), low = $("cap-g");
   const { find, apply } = DemoRules, MESS = ta.value, NAME = low.innerHTML;
   const touch = matchMedia("(pointer: coarse)").matches;
-  let words = [], chars = [], falling = [], hits = [], frame = 0, last = 0, clean = false, editing = false, size = 1, pause;
+  let words = [], chars = [], falling = [], hits = [], frame = 0, last = 0, clean = false, editing = false, size = 1, pause, spots = null;
 
+  const clampTo = (v, most) => Math.max(-most, Math.min(most, v));
   const parts = (cls, text) => { const s = document.createElement("span"); s.className = cls; if (text) s.textContent = text; return s; };
 
   // Rebuilds the line. Each letter is its own box, so it can travel; each wrong word is a pendulum around its letters.
   function build(swing = false) {
     const text = ta.value, old = new Map(words.map((w) => [w.key, w]));
     const out = [];
-    words = []; chars = [];
+    words = []; chars = []; spots = null;
     for (const m of text.matchAll(/\s+|\S+/g)) {
       if (/\s/.test(m[0])) { out.push(m[0]); continue; }
       const t = parts("t");
@@ -85,6 +86,7 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
     for (; dt > 0; dt -= .008) {
       const h = Math.min(dt, .008);
       for (const w of words) {
+        if (w.hold > 0) { w.hold -= h; continue; }
         const held = w.goal === 0;
         w.v += (-(held ? 320 : 95) * (w.a - w.goal) - (held ? 24 : 3.4) * w.v) * h;
         w.a += w.v * h;
@@ -100,7 +102,7 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
       for (const f of falling) { f.vy += 3600 * h; f.y += f.vy * h; f.x += f.vx * h; f.r += f.vr * h; f.t += h; }
     }
     for (const w of words) {
-      if (Math.abs(w.v) > .15 || Math.abs(w.a - w.goal) > .04) busy = true; else { w.a = w.goal; w.v = 0; }
+      if (w.hold > 0 || Math.abs(w.v) > .15 || Math.abs(w.a - w.goal) > .04) busy = true; else { w.a = w.goal; w.v = 0; }
     }
     for (const c of chars) {
       if (c.rest) continue;
@@ -215,13 +217,31 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
   ta.addEventListener("blur", wake);
 
   // Brushing past a loose word makes it swing. A click fixes just that word.
-  let px = 0;
+  let px = 0, sy = scrollY;
+  if (!still) addEventListener("scroll", () => { // scrolling shakes the page they hang on
+    const d = clampTo(scrollY - sy, 60);
+    sy = scrollY;
+    if (sy > innerHeight || !words.length) return;
+    for (const w of words) if (Math.abs(w.v) < 70) w.v += d * (w.rest > 0 ? .55 : -.55);
+    wake();
+  }, { passive: true });
   const over = (e) => words.find((w) => { const r = w.el.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; });
   ta.addEventListener("pointermove", (e) => {
-    const w = words.length && over(e), d = Math.max(-40, Math.min(40, e.clientX - px));
+    const w = words.length && over(e), d = clampTo(e.clientX - px, 40);
     px = e.clientX;
     ta.style.cursor = w ? "pointer" : "";
-    if (w && Math.abs(w.v) < 90) { w.v += d * (w.rest > 0 ? -1.6 : 1.6); wake(); }
+    if (w && Math.abs(w.v) < 55) w.v += d * (w.rest > 0 ? -1.6 : 1.6);
+    // Letters make way for the pointer. Their places are read once and kept until the line changes.
+    spots ??= chars.map((c) => { const r = c.el.getBoundingClientRect(); return [r.left + r.width / 2 + scrollX - c.x, r.top + r.height / 2 + scrollY - c.y]; });
+    const reach = parseFloat(getComputedStyle(line).fontSize) * .55, speed = Math.min(30, Math.hypot(e.movementX, e.movementY));
+    chars.forEach((c, i) => {
+      const x = spots[i][0] - e.pageX, y = spots[i][1] - e.pageY, far = Math.hypot(x, y);
+      if (far > reach || !speed) return;
+      const push = (1 - far / reach) * speed * reach * .16;
+      c.vx += x / (far || 1) * push; c.vy += y / (far || 1) * push; c.vr += (x > 0 ? 1 : -1) * push * .12;
+      c.rest = false;
+    });
+    wake();
   }, { passive: true });
   ta.addEventListener("click", (e) => {
     const w = over(e);
@@ -249,12 +269,12 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
   hits = find(ta.value);
   build();
   fit();
-  if (!still) { // start where the static markup hangs, with a nudge
-    for (const w of words) { w.a = w.rest; w.v = w.rest * 5; }
-    paint();
+  if (!still) {
+    // They are painted level, then lose their grip one after another and swing out.
+    words.forEach((w, i) => { w.hold = .35 + i * .22; });
     wake();
   }
-  addEventListener("resize", fit);
+  addEventListener("resize", () => { spots = null; fit(); });
   mood();
   label();
 }
@@ -266,14 +286,34 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
   const { find, apply, next, isSample, SAMPLE, TONES } = DemoRules;
   const key = (h) => h.orig + ">" + h.fix;
   let hits = [], active = null, ghost = "", flash = [], tone = "standard", before = null;
-  let ignored = new Set(), seen = new Set(), timers = [], playing = 0, editing = false, busy = false, pinned = false;
+  let drawn = new Set(), ignored = new Set(), seen = new Set(), timers = [], playing = 0, editing = false, busy = false, pinned = false;
 
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
   const calm = () => { timers.forEach(clearTimeout); timers = []; };
   const mood = (m) => demoFace?.mood(m);
 
+  // A fix lands the way the headline's does: letters for a word, whole words for a rewrite.
+  function land(s) {
+    const long = s.textContent.length > 24;
+    let i = 0;
+    s.replaceChildren(...s.textContent.split(/(\s+)/).map((word) => {
+      if (!word.trim()) return word;
+      const w = document.createElement("span");
+      w.style.cssText = "display:inline-block;white-space:nowrap";
+      for (const bit of long ? [word] : word) {
+        const c = document.createElement("span");
+        c.style.display = "inline-block";
+        c.textContent = bit;
+        const side = i % 2 ? 1 : -1;
+        c.animate([{ transform: `translateY(${side * .6}em) rotate(${side * (long ? 4 : 18)}deg)` }, { transform: `translateY(${side * -.07}em)`, offset: .55 }, {}], { duration: 460, delay: i++ * (long ? 12 : 18), easing: "ease-out", fill: "backwards" });
+        w.append(c);
+      }
+      return w;
+    }));
+  }
+
   function draw() {
-    const text = ta.value, parts = [];
+    const text = ta.value, parts = [], fresh = [], keep = new Set();
     let at = 0;
     const marks = [...hits.map((h) => ({ from: h.at, to: h.end, cls: `u ${h.spell ? "s" : "g"}${h === active ? " on" : ""}`, h })), ...flash]
       .sort((a, b) => a.from - b.from);
@@ -283,6 +323,8 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
       const s = document.createElement("span");
       s.className = m.cls;
       s.textContent = text.slice(m.from, m.to);
+      if (m.h) { const id = key(m.h) + m.from; keep.add(id); if (!still && !drawn.has(id)) fresh.push(s); }
+      else if (m.lands) land(s);
       if (m.h) m.h.el = s;
       parts.push(s);
       at = m.to;
@@ -295,6 +337,9 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
       parts.push(g);
     }
     mirror.replaceChildren(...parts, "\n"); // the newline keeps the height right when the text ends in one
+    drawn = keep;
+    for (const s of fresh) if (s.getClientRects().length === 1) s.classList.add("new");
+    if (+count.textContent !== hits.length && hits.length && !still) count.animate([{ transform: "scale(1.5)" }, { transform: "scale(.92)", offset: .5 }, {}], { duration: 320, easing: "ease-out" });
     count.textContent = hits.length;
     count.hidden = !hits.length;
     btn.setAttribute("aria-label", hits.length ? `LazyType menu, ${hits.length} ${hits.length === 1 ? "issue" : "issues"}` : "LazyType menu");
@@ -340,8 +385,9 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
     editing = false;
     calm();
     pinned = false; card.hidden = true; active = null; ghost = "";
-    flash = marks.map((m) => ({ ...m, cls: "fixed" }));
+    flash = marks.map((m) => ({ ...m, cls: "fixed", lands: !still }));
     settle();
+    for (const m of flash) m.lands = false;
     later(() => { flash = []; draw(); }, 1400);
   }
 
@@ -541,7 +587,23 @@ if (bigFace) {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => faces.forEach((f) => f.look(e.clientX, e.clientY)));
   }, { passive: true });
-  $("big-face").addEventListener("click", () => bigFace.poke());
+
+  // Poking him: game.js has the temper and what comes after it. It loads on the first poke, so the page does not pay for it.
+  const attached = {};
+  let ink = LazyFace.DEFAULT_COLOR, game;
+  for (const [id, face] of [["hero-face", lineFace], ["big-face", bigFace]]) $(id).addEventListener("click", function first() {
+    game ??= new Promise((ok, no) => {
+      const s = document.createElement("script");
+      s.onload = ok;
+      s.onerror = () => { game = null; s.remove(); no(); };
+      s.src = "assets/game.js";
+      document.head.append(s);
+    });
+    game.then(() => {
+      $(id).removeEventListener("click", first);
+      (attached[id] ??= LazyGame.attach(face, { color: () => ink, button: $(id) })).hit();
+    }, () => face.poke());
+  });
 
   const press = (group, on) => group.forEach((b) => b.setAttribute("aria-pressed", b === on));
   const moods = [...$("face-ctl").querySelectorAll("[data-mood]")];
@@ -562,6 +624,7 @@ if (bigFace) {
     b.style.setProperty("--c", value);
     b.addEventListener("click", () => {
       press(swatches, b);
+      ink = value;
       faces.forEach((f) => f.setColor(value));
       const ui = name === "Blue" ? "#006fee" : value, root = document.documentElement.style;
       root.setProperty("--lt", ui);
@@ -572,3 +635,10 @@ if (bigFace) {
   press(swatches, swatches[0]);
   $("swatches").append(...swatches);
 }
+
+// The rest of the page comes alive once someone scrolls to it, so the first screen does not pay for it.
+if (!still) addEventListener("scroll", () => {
+  const s = document.createElement("script");
+  s.src = "assets/scenes.js";
+  document.head.append(s);
+}, { once: true, passive: true });
