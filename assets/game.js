@@ -147,7 +147,7 @@ var LazyGame = (() => {
     fuming: 'again|really|{n}|ow',
     annoyed: 'fine|noted|sigh|sure',
     calm: 'hm|rain|nap|soup',
-    happy: 'yes|stay|warm|good', sleepy: 'zz|shh|dim|late', dreamy: 'oh|blue|float|moon',
+    happy: 'yes|stay|warm|good', sleepy: 'zzz|shh|nap|mmm', dreamy: 'wow|yay|up|fly',
     stand: 'yes|NO|maybe|NEVER',
   };
   const TYPOS = [["teh", "the"], ["thier", "their"], ["wich", "which"], ["freind", "friend"], ["recieve", "receive"], ["alot", "a lot"], ["becuase", "because"], ["wierd", "weird"],
@@ -502,7 +502,7 @@ var LazyGame = (() => {
     // the new line is already there, outside it the old one still is, and the front itself is letters being replaced.
     const LOOKS = { // ink, weight, size, letter spacing, tilt in radians
       furious: ["#36100d", 800, 27, -1.2, .034], fuming: ["#32110c", 700, 25, -.6, .018], annoyed: ["#2e1f0c", 500, 25, 0, .006],
-      calm: ["#18222e", 400, 26, 1.1, 0], sleepy: ["#1b2336", 400, 26, 1.4, 0], dreamy: ["#2a2140", 400, 28, 1.8, .01], happy: [`rgb(${mixed([10, 14, 20], rgb(hex), .3).join()})`, 500, 27, .3, 0], stand: ["", 600, 26, 0, .012] };
+      calm: ["#18222e", 400, 26, 1.1, 0], sleepy: [`rgb(${mixed([10, 14, 20], rgb(hex), .24).join()})`, 400, 26, 1.4, 0], dreamy: [`rgb(${mixed([10, 14, 20], rgb(hex), .36).join()})`, 400, 28, 1.8, .01], happy: [`rgb(${mixed([10, 14, 20], rgb(hex), .3).join()})`, 500, 27, .3, 0], stand: ["", 600, 26, 0, .012] };
     const late = [22, 23, 0, 1, 2, 3, 4, 5].includes(new Date().getHours());
     const nowMind = () => (fly && passed > 26 ? "dreamy" : fly && passed > (late ? 3 : 12) ? "sleepy" : fly || forgiven || mode === "shrink" ? "happy" : air);
     const told2 = (text, w = "") => text.replaceAll("{n}", Math.max(pokes, 3)).replaceAll("{w}", w);
