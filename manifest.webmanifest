@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "LazyType",
+  "short_name": "LazyType",
+  "description": "The LazyType demo page and the mascot's game, offline. The writing helper itself is a browser extension.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "en",
+  "categories": ["games", "productivity"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icon-mono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+  ],
+  "screenshots": [
+    { "src": "assets/screen-narrow.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "The headline is a text box" },
+    { "src": "assets/screen-narrow-game.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "The mascot's game" },
+    { "src": "assets/screen-wide.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "The LazyType page" },
+    { "src": "assets/screen-wide-game.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "The mascot's game" }
+  ],
+  "shortcuts": [{ "name": "Play", "description": "Straight to the game", "url": "./?play", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }] }]
+}

@@ -622,7 +622,7 @@ if (bigFace) {
   for (const [id, face] of [["hero-face", lineFace], ["big-face", bigFace]]) {
     const btn = $(id);
     let ready = false;
-    const reach = () => (extras ??= load("assets/bubble.js?v=2612230931").catch(() => {}).then(() => load("assets/game.js?v=2612230931"))).then(() => {
+    const reach = () => (extras ??= load("assets/bubble.js?v=2612230948").catch(() => {}).then(() => load("assets/game.js?v=2612230948"))).then(() => {
       if (ready) return;
       ready = true;
       face.handle = LazyGame.attach(face, { color: () => ink, button: btn, rest: () => (face === bigFace ? $("face-ctl").querySelector("[aria-pressed=true][data-mood]")?.dataset.mood : null) ?? "idle" });
@@ -665,6 +665,18 @@ if (bigFace) {
 // The rest of the page comes alive once someone scrolls to it, so the first screen does not pay for it.
 if (!still) addEventListener("scroll", () => {
   const s = document.createElement("script");
-  s.src = "assets/scenes.js?v=2612230931";
+  s.src = "assets/scenes.js?v=2612230948";
   document.head.append(s);
 }, { once: true, passive: true });
+
+// Offline use, the Install key and the Play shortcut: only once the page has nothing better to do.
+{
+  const later = () => {
+    const s = document.createElement("script");
+    s.src = "assets/app.js?v=2612230948";
+    document.head.append(s);
+  };
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.lazyOffer = e; dispatchEvent(new Event("lazyoffer")); }); // the browser may ask before app.js is here
+  if (/[?&]play\b/.test(location.search)) later();
+  else addEventListener("load", () => (window.requestIdleCallback ? requestIdleCallback(later, { timeout: 5000 }) : setTimeout(later, 2500)));
+}

@@ -20,6 +20,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LazyType">
 <script>document.documentElement.classList.add("js")</script>
 <style>
 :root {
@@ -62,7 +66,7 @@ kbd {
 .fine { font-size: .875rem; line-height: 1.5; color: var(--dim); }
 
 /* nav */
-.nav { position: sticky; top: 0; z-index: 10; background: #000000c7; -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.nav { position: sticky; top: 0; z-index: 10; padding-top: env(safe-area-inset-top); background: #000000c7; -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 .nav .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; min-height: 64px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; font-weight: 600; letter-spacing: -.015em; }
 .nav nav { display: flex; gap: 28px; }
@@ -306,7 +310,7 @@ pre { margin: 18px 0 0; padding: 18px 20px; background: #101012; border-radius: 
 .short dl div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
 .short dt { color: var(--dim); } .short dd { white-space: nowrap; }
 
-.foot { margin-top: 144px; border-top: 1px solid var(--line); padding: 32px 0 40px; font-size: .875rem; color: var(--dim); }
+.foot { margin-top: 144px; border-top: 1px solid var(--line); padding: 32px 0 calc(40px + env(safe-area-inset-bottom)); font-size: .875rem; color: var(--dim); }
 .foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 
 @media (pointer: coarse) { .fine-only, .do { display: none; } }
@@ -636,8 +640,8 @@ npx wrangler secret put LG_TOKEN</code></pre></li>
   </div>
 </footer>
 
-<script src="assets/face.js?v=2612230931" defer></script>
-<script src="assets/rules.js?v=2612230931" defer onerror="document.documentElement.classList.remove('js')"></script>
-<script src="assets/site.js?v=2612230931" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/face.js?v=2612230948" defer></script>
+<script src="assets/rules.js?v=2612230948" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/site.js?v=2612230948" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>
