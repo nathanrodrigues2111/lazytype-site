@@ -173,7 +173,7 @@ var LazyGame = (() => {
     win: [""],
   };
   const LAUGH = ["Ow. Again?","Hahaha. Oops.","My fault. I was looking at the view.","We crashed! That was fun."];
-  const CLOSE = [[15,"Still angry."],[35,"Still pretty mad."],[60,"Not bad."],[80,"So close!"],[101,"Are you KIDDING me."]];
+  const CLOSE = [[15,"Still stuck."],[35,"Still stuck."],[60,"Not bad."],[80,"So close!"],[101,"You almost got out!"]];
 
   // World units: the pointer is about 36 long, he is 54 across. Everything is tuned in these and scaled to the screen.
   // His temper, 1 to 0, makes everything faster and twitchier. Every round is a notch harder.
@@ -796,7 +796,7 @@ var LazyGame = (() => {
       clear();
       mode = "ready"; t = 0;
       say("");
-      const tip = fly ? "" : "He is mad at you. Fix typos to calm him down.";
+      const tip = fly ? "" : "You are trapped. Fix typos to calm him down.";
       if (calm) say(fly ? "Want to fly?" : tip, fly ? `${how} to flap.` : "", [[fly ? "Fly" : "Play", start, "go"]]);
       else if (tip) { utter(tip, 1e9, true); }
       else voice.classList.remove("on");
@@ -941,7 +941,7 @@ var LazyGame = (() => {
       live.textContent = `${title.textContent} ${note.hidden ? "" : note.textContent} ${marks}`;
     }
     // The end of the fight is a small scene. A press finishes the line, the next one goes on.
-    const SCENES = [["You poked me {c} times.","And then you fixed everything.","...","*Okay. I forgive you.","Sorry I yelled. Here, take this back."],["You did it again.","I tried to stay mad. I really did.","*I forgive you. Again.","Here. Your pointer."],["I was going to yell some more.","But I do not feel like it.","...","*We are good.","This is yours. Sorry."],["You came back.","Even after all that yelling.","*Okay. Friends?","Take your pointer. Be nice with it."],["Fine. FINE. You win.","...","*Come here. I forgive you.","And please stop poking me."]];
+    const SCENES = [["You poked me {c} times.","And then you fixed everything.","...","*Okay. I forgive you. You can go.","Sorry I yelled. Here, take this back."],["You did it again.","I tried to stay mad. I really did.","*I forgive you. Again.","Here. Your pointer."],["I was going to yell some more.","But I do not feel like it.","...","*We are good.","This is yours. Sorry."],["You came back.","Even after all that yelling.","*Okay. Friends?","Take your pointer. Be nice with it."],["Fine. FINE. You win.","...","*Come here. I forgive you.","And please stop poking me."]];
     const INVITES = ["I may have overreacted. Fly with me?","That was a lot of yelling. Want to fly?","I feel better now. Want to fly?","No more fighting. Fly with me?","I know something more fun. Fly with me?"];
     function win() {
       mode = "win"; t = 0; won = true;
