@@ -1,4 +1,4 @@
-// The live demo and the faces. No network, no tracking, no storage.
+// The live demo and the faces. No network, no tracking. Only the hidden game stores its scores, in this browser.
 const $ = (id) => document.getElementById(id);
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -622,7 +622,7 @@ if (bigFace) {
   for (const [id, face] of [["hero-face", lineFace], ["big-face", bigFace]]) {
     const btn = $(id);
     let ready = false;
-    const reach = () => (extras ??= load("assets/bubble.js?v=2612230808").catch(() => {}).then(() => load("assets/game.js?v=2612230808"))).then(() => {
+    const reach = () => (extras ??= load("assets/bubble.js?v=2612230909").catch(() => {}).then(() => load("assets/game.js?v=2612230909"))).then(() => {
       if (ready) return;
       ready = true;
       face.handle = LazyGame.attach(face, { color: () => ink, button: btn, rest: () => (face === bigFace ? $("face-ctl").querySelector("[aria-pressed=true][data-mood]")?.dataset.mood : null) ?? "idle" });
@@ -665,6 +665,6 @@ if (bigFace) {
 // The rest of the page comes alive once someone scrolls to it, so the first screen does not pay for it.
 if (!still) addEventListener("scroll", () => {
   const s = document.createElement("script");
-  s.src = "assets/scenes.js?v=2612230808";
+  s.src = "assets/scenes.js?v=2612230909";
   document.head.append(s);
 }, { once: true, passive: true });

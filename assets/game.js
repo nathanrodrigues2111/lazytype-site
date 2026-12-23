@@ -18,6 +18,7 @@ var LazyGame = (() => {
   const BEST = "lazytype-game-calm", SCORE = "lazytype-game-best"; // the round and seconds, and the score in the air
   const stored = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }; // storage can be blocked
   const store = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* it then lasts for this visit */ } };
+  const count = (key) => { const n = Math.floor(stored(key)); return n > 0 && n < 1e6 ? n : 0; }; // whatever else is in there counts as nothing
   let tamed = false; // he has been calmed once, so he can be asked for a flight
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -51,10 +52,11 @@ var LazyGame = (() => {
       .lg-hud { position: absolute; left: 0; right: 0; top: max(20px, env(safe-area-inset-top)); display: grid; justify-items: center; gap: 8px; font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; color: #b4b4bb; transition: opacity .2s; }
       .lg-meter { width: min(260px, 28vw); height: 30px; }
       .lg-score { font-size: clamp(40px, 10vmin, 72px); font-weight: 600; line-height: 1; letter-spacing: -.045em; color: #f5f5f7; }
-      .lg-bar { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); display: flex; justify-content: space-between; }
-      .lg-exit { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; font-size: 12px; color: #9a9aa2; }
+      .lg-bar { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); display: flex; gap: 12px; }
+      .lg-exit { margin-left: auto; display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; font-size: 12px; color: #9a9aa2; }
       .lg-exit small { font-size: 12px; transition: color .2s; } .lg-exit small.lit { color: #fff; }
-      @media (orientation: portrait), (max-width: 760px) { .lg-exit { flex-direction: column; align-items: flex-end; gap: 10px; } }
+      @media (orientation: portrait), (max-width: 1000px) { .lg-exit { flex-direction: column; align-items: flex-end; gap: 10px; } }
+      @media (max-width: 480px) { .lg-exit small, .lg .lg-exit button { max-width: 29vw; } .lg-exit small { text-align: right; } .lg .lg-exit button { padding: 0 9px; font-size: 13px; line-height: 1.05; white-space: normal; text-align: center; } }
       .lg button.plain:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
       .lg-voice { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translate(-50%, 12px); display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: max-content; min-width: min(320px, 86vw); max-width: min(560px, calc(100% - 24px)); padding: 8px 18px 8px 10px;
         border-radius: 16px; background: #000; box-shadow: 0 0 0 1px color-mix(in srgb, var(--mood, #888) 70%, #000), inset 0 1px 0 #ffffff24, 0 0 26px color-mix(in srgb, var(--mood, #888) 26%, transparent); font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; text-align: left; opacity: 0; transition: opacity .16s, transform .32s cubic-bezier(.3, 1.6, .5, 1); }
@@ -87,7 +89,6 @@ var LazyGame = (() => {
       .lg-mid .lg-ink { justify-self: center; font-size: clamp(20px, 3.8vmin, 30px); font-weight: 600; font-style: italic; letter-spacing: -.02em; color: #ff8078; transform: rotate(-1.6deg); padding-bottom: 5px; border-bottom: 2px solid #ff453a; border-radius: 0 0 40% 60% / 0 0 6px 9px; }
       .lg-tally { font-size: 15px; font-variant-numeric: tabular-nums; } .lg-tally b.lg-best { font-size: inherit; letter-spacing: 0; color: #fff; box-shadow: 0 2px 0 var(--fill); }
       .lg-mid.under { bottom: 16px; } .lg-mid.under b { display: none; } .lg-mid.under .lg-row { margin-top: 4px; }
-      .lg-voice.big.up { bottom: 158px; }
       .lg-mid b.long { font-size: clamp(24px, 5.6vmin, 44px); }
       .lg-mid b, .lg-mid p { justify-self: stretch; }
       .lg-mid p { margin: 0; text-wrap: balance; color: #c7c7cd; }
@@ -95,7 +96,7 @@ var LazyGame = (() => {
       .lg-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 16px; }
       .lg-row:empty, .lg [hidden] { display: none; }
       @media (max-width: 340px) { .lg-meter { width: 72px; } }
-      @media (max-height: 460px) { .lg-voice.big { bottom: 12px; padding: 8px 18px 8px 10px; font-size: 17px; border-radius: 16px; min-width: 300px; } .lg-voice.big canvas { width: 40px; height: 40px; } .lg-voice.big.up { bottom: 136px; } .lg-mid.under { bottom: 10px; } .lg-mid { bottom: 24px; gap: 4px; } .lg-row { margin-top: 8px; } .lg-mid button { min-height: 46px; } }`);
+      @media (max-height: 460px) { .lg-voice.high { min-width: 0; max-width: max(230px, calc(100% - 400px)); } .lg-voice.big { bottom: 12px; padding: 8px 18px 8px 10px; font-size: 17px; border-radius: 16px; min-width: 300px; } .lg-voice.big canvas { width: 40px; height: 40px; } .lg-mid.under { bottom: 10px; } .lg-mid { bottom: 24px; gap: 4px; } .lg-row { margin-top: 8px; } .lg-mid button { min-height: 46px; } }`);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   }
 
@@ -106,14 +107,14 @@ var LazyGame = (() => {
 
   // His mind, which is what the page is made of. n: how often he was poked. w: the word that was just fixed.
   const THOUGHTS = {
-    furious: 'Stop. Clicking. Me.|NO.|Who does that.|I was RESTING.|Poke. Poke. Poke. POKE.|My eye. My actual eye.|Enough. Enough. Enough.|I had one job and it was peaceful.|Give me room.|Every. Single. Click.|NOT TODAY.|I am a face, not a doorbell.|This is my page now.|Red. Everything is red.|Try that on a printer.|Hands off.|I felt all of them.|Do I look like a button.|No more. No. More.|WHY.|I said last warning.|There was a warning. A LAST one.|Typos everywhere and he clicks ME.|Out. Of. Patience.|Fix the words. Leave the face.|I am calm. I AM CALM.|Loud thoughts. Very loud thoughts.|Not one more click.',
+    furious: 'Stop. Clicking. Me.|NO.|Who does that.|I was RESTING.|Poke. Poke. Poke. POKE.|My eye. My actual eye.|Enough. Enough. Enough.|I had one job and it was peaceful.|Give me room.|Every. Single. Click.|NOT TODAY.|I am a face, not a doorbell.|This is my page now.|Red. Everything is red.|Try that on a printer.|Hands off.|I felt all of them.|Do I look like a button.|No more. No. More.|WHY.|I said last warning.|There was a warning. A LAST one.|Typos everywhere and you click ME.|Out. Of. Patience.|Fix the words. Leave the face.|I am calm. I AM CALM.|Loud thoughts. Very loud thoughts.|Not one more click.',
     fuming: 'That was {n} clicks. I counted.|{n} times. In the eye.|Clicking is not a conversation.|I keep a list. It is long.|People knock, you know.|One poke is hello. {n} is a problem.|I was holding still. Politely.|Nobody pokes the save icon.|I could have been a paper clip. Quiet life.|Complaint number {n}. Same as the others.|My rim still hurts.|It says mascot, not punch bag.|I have a good side. You missed it.|What was the plan at click ten.|A stroke would have been nice. Just saying.|I am writing this down.|There is a scroll wheel. Use that.|Somewhere a button feels left out.|I blink for a living and get this.|The nerve. The absolute nerve.|This page used to be about writing.|Still counting. Still {n}.|I will remember this at spell check.|No apology yet. I looked.|Rude. Underline that.|I do not click your face.',
     annoyed: 'Oh good, another flap.|Take your time. I only live here.|As per my last blink.|Lovely flying. Very pointy.|I am sure that was on purpose.|Kindly refer to my earlier sigh.|Per company policy, ouch.|No no, go on. I will hold the keys.|Fine. That word did look better.|I had plans. They involved a nap.|Noted. Filed. Ignored.|Thanks in advance for not poking me.|Is this what teamwork feels like.|Some of us have margins to keep.|Let us circle back to the poking.|I suppose that comma can stay.|Slightly less red. Do not celebrate.|Somebody read the manual.|I would clap but, no hands.|Regards. Just regards. Not warm ones.|That typo was mine. I liked it.|You missed a spot. Kidding. Mostly.|Impressive. In a small way.|I am not smiling. That is the light.|Please hold. Your calm is important to us.|All right. All right.',
     calm: 'A comma is a small rest. I like that.|I wonder if it is raining somewhere.|Naps are just long blinks.|What was I angry about. Something round.|Clouds do not have deadlines.|The word cosy looks like it feels.|Tuesday is a soft day.|I could go for a semicolon; half a nap.|Some letters lean on each other.|Soup. That is the whole thought.|It is quiet between two words.|Rain is the sky typing slowly.|The letter o is mostly room.|I should water the footnotes.|Somewhere a kettle is nearly done.|A good margin is like a window.|Blankets are paragraphs for people.|I forgot the middle of this|Old paper smells like afternoon.|Maybe I was a cat once. In italics.|Three dots and nowhere to be...|Pencils get shorter by being useful.|My eyes are getting heavy. In a good way.|Snow is weather with good spacing.|A yawn is a vowel that got away.',
     happy: 'You are all right, you know.|Stay as long as you like.|That was a lovely comma.|I kept your pointer warm.|Everything is spelled correctly. Everything.|Let us do nothing, together.|The light is nice in here.|I forgive the poking. Most of it.|You fix words. I fix coffee. In my head.|Good page. Good company.|Take the slow road home.|I like how you hold a sentence.|Nothing is due.|Your typing sounds like rain.|We should do this without the shouting.|Look, a whole line with no mistakes.|Be kind to your wrists.|I saved you the good spot by the margin.|You came back for the last word. Sweet.|Blue looks good on both of us.|Rest your hands a moment.|I will watch the spelling. You watch the sky.|There is always one more nice word.|Thank you for the quiet.|Write to someone today.|Lazy is just careful with the hurry taken out.',
     sleepy: 'It is late for a page.|My lids weigh about a word each.|Fly slower. I am nearly asleep.|Yawn. Pardon. Yawn.|The lamp in the margin is still on.|One more line, then bed.|Night shift for commas.|The keys are colder at night.|I will rest one eye. Then the other.|Mind the moon.|Everyone else is offline.|Pillow is a word that works.|Quiet. The nouns are sleeping.|I could sleep on this rim.|The clock types so slowly now.|Tuck in the last sentence.|Warm milk, plain font.|Do not wake the capital letters.|We are the only light on.|Good night, top margin.|Good night, page number.|I dreamt I was a paragraph.|Hold on, I am drifting.|Stars are just full stops.|Close the book softly.',
     dreamy: 'The page has no edges up here.|I think we passed the footnotes.|Everything is slightly round.|A whale made of adverbs. Wave.|The letters are humming.|We could land on that cloud. It is a Q.|My rim tastes like blue.|There goes a flock of apostrophes.|Down is only a suggestion.|I can see the back of the alphabet.|The sea is one long sentence.|Someone left the sky in italics.|If I blink we may be elsewhere.|That star is misspelled. I like it.|The wind knows shorthand.|We are inside a comma now.|Time is double spaced.|I found the word I lost in May.|Your hand is made of light.|The moon is an o with ambition.|Nobody has clicked here before.|Listen. The silence has a serif.|Every key is a small roof.|We could just keep going.|I hope this is not a draft.',
-    stand: 'I am fine.|I am NOT fine.|He did fix the words.|HE POKED ME.|It was only a few clicks.|It was {n}.|Let it go.|NEVER.|A nap would be good.|NAPS ARE FOR LATER.|He is trying.|I AM ALSO TRYING.|Breathe.|I DO NOT HAVE LUNGS.|One more word and I am done.|ONE MORE WORD AND I AM DONE.|Blue is nice.|RED IS FASTER.|We could just stop.|WE COULD ALSO NOT.|I kind of like him.|DO NOT WRITE THAT DOWN.|The page is nearly tidy.|MESS IT UP.|Soft thoughts. Soft thoughts.|LOUD THOUGHTS.|Is that a smile coming.|IT IS A CRAMP.',
+    stand: 'I am fine.|I am NOT fine.|You did fix the words.|YOU POKED ME.|It was only a few clicks.|It was {n}.|Let it go.|NEVER.|A nap would be good.|NAPS ARE FOR LATER.|You are trying.|I AM ALSO TRYING.|Breathe.|I DO NOT HAVE LUNGS.|One more word and I am done.|ONE MORE WORD AND I AM DONE.|Blue is nice.|RED IS FASTER.|We could just stop.|WE COULD ALSO NOT.|I kind of like you.|DO NOT WRITE THAT DOWN.|The page is nearly tidy.|MESS IT UP.|Soft thoughts. Soft thoughts.|LOUD THOUGHTS.|Is that a smile coming.|IT IS A CRAMP.',
   };
   const EVENTS = {
     wee: 'Wee.|Careful. I bruise.|That one brushed my rim.|Close. Do it again.',
@@ -122,7 +123,7 @@ var LazyGame = (() => {
     far: 'Look how far we are.|I have never been this high up the page.',
     near: 'Close. I felt the draft of that.|That key almost had a new friend.|A hair. A single hair.',
     loss: 'There it goes.|Gravity is on my side.|I told the keys to stand there.',
-    out: 'Out. He said out. To me.|There is a door. It is painted on.|Leaving is a strong word.',
+    out: 'Out. You said out. To me.|There is a door. It is painted on.|Leaving is a strong word.',
     long: 'You are still here. Hm.|This is going on longer than I planned.',
     fixed: '{w}. Yes. Like that.|Someone fixed {w}. It was not me.|{w}, spelled properly. How dare it.',
   };
@@ -219,20 +220,20 @@ var LazyGame = (() => {
     let k = 1, W = 0, H = 0, TOP = 0, LOW = 0, dpr = 1, rows = [], big = [], mind = "", decks = {}, warm = [], sprites = new Map(), eyes = new Map();
     let mode = "enter", t = 0, last = 0, acc = 0, frame = 0, clock = 0, veil = 0, paused = false, told = "", won = false, shake = 0, stop = 0, scroll = 0, cam = 0, plan;
     let cols = [], words = [], bits = [], rings = [], acts = [], page = null, path = null, born = 0, fade = 1, band = 0, slide = null, going = [], typing = [], lit = "", replayed = 0, hot = 1, hover = null, queued = false;
-    let best = stored(BEST), top = +stored(SCORE) || 0, score = 0, passed = 0, run = 0, shield = 0, safe = 0, spoke = 1e9, tries = stored("lazytype-game-tries") || 0, killer = "", lastDeath = "", away = false, peace = null, forgiven = false, shown = "";
-    let beat = -4, air = "furious", want = "furious", floating = false, tuned = 0, last2 = "", since2 = 0, gone2 = stored("lazytype-game-fled") || 0, combo = 0, longest = 0, flaps = 0, inTime = 0, slips = 0, praise = null, praised = 0, lostCombo = 0, marks = "", nextTrick = 0, lastTrick = "", tricks = 0, dark = 0, push = 1, strip = null, coolSaid = false, stood = false, idle = 0, slowSaid = false, longed = false, omen = null;
+    let best = stored(BEST), top = count(SCORE), score = 0, passed = 0, run = 0, shield = 0, safe = 0, spoke = 1e9, tries = count("lazytype-game-tries"), killer = "", lastDeath = "", away = false, peace = null, forgiven = false, shown = "";
+    let beat = -4, air = "furious", want = "furious", floating = false, tuned = 0, last2 = "", since2 = 0, gone2 = count("lazytype-game-fled"), combo = 0, longest = 0, flaps = 0, inTime = 0, slips = 0, praise = null, praised = 0, lostCombo = 0, marks = "", nextTrick = 0, lastTrick = "", tricks = 0, dark = 0, push = 1, strip = null, coolSaid = false, stood = false, idle = 0, slowSaid = false, longed = false, omen = null;
     const G = { heat: 1, round: 1, time: 0, lock: false }; // lock: tests hold his temper still
     // You, a mouse pointer. turn: where it points, 0 is right. d: the tail, swinging on a spring. form: "" or "text" for a blink over a typo.
     const me = { x: 0, y: 0, py: 0, v: 0, a: 0, sq: 0, sv: 0, turn: REST, lit: 0, d: { x: 0, y: 0, vx: 0, vy: 0 }, text: 0, ghosts: [], next: 0, down: null };
     // His eyes: where they look, how far each is open, how bright. Springs, except where a trick takes over.
     const eye = { x: 0, y: 0, l: 1, r: 1, glow: 0, mood: "meltdown", was: "meltdown", mix: 1, hop: 0, act: "", acting: 0, blink: 3, lean: 1, tint: rgb(RED) };
-    if (!best?.round) best = null;
+    if (!(best?.round >= 1 && best.secs >= 0)) best = null;
     const boxed = fly; // he starts in his box and goes back to it, instead of dropping in from above
     let R = 12, HALF = 16; // hit circle and half height of whoever is flying
 
     // sound: off until asked for, and quiet
     // On from the start: the player clicked to get here. Muting is remembered. Phones wait for a tap.
-    let audio = null, music = null, holding2 = false, muted = stored("lazytype-game-mute") === 1, tickers = 0;
+    let heardAt = 0, deaf = 0, audio = null, music = null, holding2 = false, muted = stored("lazytype-game-mute") === 1, tickers = 0;
     const ding = (f, to, len, type = "sine", vol = .05, wait = 0) => music?.fx(f, to, len, type, vol, wait);
     function tune() {
       if (audio || muted || typeof LazyScore === "undefined" || typeof AudioContext === "undefined") return;
@@ -328,7 +329,9 @@ var LazyGame = (() => {
     const moodNow = () => FACES[air];
     const colorNow = () => (fly || peace && forgiven ? hex : air === "annoyed" ? ORANGE : air === "calm" ? hex : RED);
     function keepTime(h, bpm) { // his clock and the music's are the same clock: small differences are walked off, never jumped
-      const real = music?.position?.(), off = real === null || real === undefined || holding2 ? 0 : real - beat;
+      const heard = audio?.currentTime, real = music?.position?.();
+      deaf = heard === heardAt ? deaf + h : 0; heardAt = heard;
+      const off = real === null || real === undefined || holding2 || audio.state !== "running" || deaf > .5 ? 0 : real - beat; // blocked or stalled sound must not slow him down
       tuned = clamp(off * .7, -.045, .045) + (Math.abs(off) > .25 ? Math.sign(off) * .07 : 0);
       if (Math.abs(off) > 1.5) { music.play(fly ? "flight" : air, beat); tuned = 0; } // only after the whole page stood still
       const before = beat;
@@ -367,6 +370,7 @@ var LazyGame = (() => {
       for (const o of [...cols, ...words]) o.x += dx;
       if (plan) plan.x += dx;
       me.x = x;
+      seat();
       if (wide && Math.abs(W - wide) + Math.abs(H - was) > 30) pause(true);
     }
 
@@ -418,12 +422,19 @@ var LazyGame = (() => {
     }
     const finish = () => { const q = typing.find((q) => q.loud); if (!q) return false; q.n = q.text.length; q.wait = 0; write(0); return true; }; // a press shows the whole line
     let showing = "";
-    function utter(text, ms = 2600, big = false) {
+    // Buttons on the screen: he speaks above them, never over them.
+    function seat() {
+      const r = mid.hidden ? null : mid.getBoundingClientRect(), high = dlg.clientHeight;
+      voice.classList.toggle("high", !!r?.height);
+      voice.style.bottom = r?.height ? `${Math.min(high - r.top + 8, high - voice.offsetHeight - 8)}px` : "";
+    }
+    function utter(text, ms = 2600, big = mode === "won") {
       const mood = fly || forgiven ? "happy" : eye.mood === "happy" ? "happy" : FACES[air];
       if (showing !== mood) { showing = mood; const c = portrait.getContext("2d"); c.clearRect(0, 0, 128, 128); LazyFace.drawPose(c, 64, 64, 122, { color: mood === "annoyed" ? ORANGE : hex, mood }); }
       voice.classList.remove("said");
-      voice.classList.toggle("big", big); voice.classList.remove("up");
+      voice.classList.toggle("big", big);
       type(words2, text, { furious: 58, fuming: 50, annoyed: 42, idle: 32, happy: 34 }[mood] ?? 46, true);
+      seat();
       voice.classList.add("on");
       live.textContent = text;
       spoke = clock + ms / 1000 + (calm ? .6 : text.length / 46);
@@ -560,7 +571,7 @@ var LazyGame = (() => {
         if (!fly && Math.abs(y - plan.y) < reach * .35) y = clamp(plan.y - turn, lo, hi); // no resting on the edge: he wants you to move
         cols.push({ x: plan.x, y, mid: y, gap, sway, phase: rand(0, 6), name: pick(STACKS), lit: 0, in: plan.x < W && !calm ? 0 : 1, near: 99 });
         if (n > 0 && Math.random() < (fly ? .72 : .92)) { // a word between two columns; his are on the dangerous line, just off the way through
-          const lie = !fly && Math.random() < Math.min(.4, .1 + G.round * .06), [bad, good] = lie ? [pick(DECOYS)] : pick(TYPOS);
+          const lie = !fly && Math.random() < Math.min(.4, .1 + G.round * .06), last = words.at(-1)?.bad, [bad, good] = lie ? [pick(DECOYS.filter((w) => w !== last))] : pick(TYPOS.filter(([w]) => w !== last));
           const off = fly ? rand(-58, 58) : (Math.random() < .5 ? -1 : 1) * rand(38, 74);
           words.push({ x: plan.x - pitch / 2 + COL / 2, y: clamp((plan.y + y) / 2 + off, TOP + 24, H - LOW - 24), bad, good, lie, seen: plan.x < W ? 0 : 1, t: rand(0, 6), w: 0, fixed: 0, flip: 1 });
         }
@@ -676,7 +687,7 @@ var LazyGame = (() => {
     function report(done, share) {
       ink.hidden = tally.hidden = true;
       if (flaps < 4) return "";
-      const acc = Math.round(inTime / flaps * 100), old = stored("lazytype-game-marks") || { acc: 0, combo: 0 }, first = !old.combo, solid = flaps >= 20;
+      const acc = Math.round(inTime / flaps * 100), was = stored("lazytype-game-marks"), old = { acc: +was?.acc || 0, combo: +was?.combo || 0 }, first = !old.combo, solid = flaps >= 20;
       const mark = share * 60 + acc * .25 + Math.min(1, longest / 24) * 15, grade = mark >= 88 ? "S" : mark >= 72 ? "A" : mark >= 55 ? "B" : mark >= 38 ? "C" : mark >= 22 ? "D" : "F";
       const parts = [[`On the beat ${acc}%`, solid && acc > old.acc], [`Longest combo ${longest}`, longest > old.combo]];
       store("lazytype-game-marks", { acc: solid ? Math.max(acc, old.acc) : old.acc, combo: Math.max(longest, old.combo) });
@@ -701,10 +712,11 @@ var LazyGame = (() => {
         const x = make("button", cls, text);
         x.type = "button";
         x.onclick = fn;
-        if (cls) x.append(make("i", "", "Space")); else if (fn === close) x.append(make("i", "", "Esc"));
+        if (cls) x.append(make("i", "", "Space"));
         if (!calm) x.animate([{ transform: "translateY(26px) scale(.9)" }, {}], { duration: 520, delay: i * 50, easing: "cubic-bezier(.3, 1.7, .5, 1)", fill: "backwards" });
         return x;
       }));
+      seat();
       (row.firstChild ?? canvas).focus({ preventScroll: true });
     }
 
@@ -758,7 +770,7 @@ var LazyGame = (() => {
       chain();
       const neat = off < .03;
       if (music?.tap) music.tap(neat, combo); else ding(neat ? 1318.5 : 880, neat ? 1318.5 : 880, .07, "sine", .035);
-      if (neat && clock - praised > 1.6) { praised = clock; praise = { text: pick(["Neat.", "On time.", "Hm!", "Crisp.", "Tidy.", "Just so."]), t: 0, x: me.x - 6, y: me.y - 30 }; }
+      if (neat && clock - praised > 1.6 && !words.some((o) => Math.abs(o.x - me.x) < 120)) { praised = clock; praise = { text: pick(["Neat.", "On time.", "Hm!", "Crisp.", "Tidy.", "Just so."]), t: 0, x: me.x - 6, y: me.y - 30 }; }
       return true;
     }
     function flap() {
@@ -773,14 +785,14 @@ var LazyGame = (() => {
     }
     function press() {
       if (paused) return pause(false);
-      if (mode === "ready" || mode === "over" || mode === "fall" && t > .22) start();
+      if (mode === "ready" || mode === "over") start(); // not while you still fall: that press was meant as a flap
       else if (mode === "play") { if (stop > 0) queued = true; else flap(); } // nothing pressed during a hit pause is lost
     }
     function pause(on, hold2 = false) {
       if (on && mode !== "play" || on === paused) return;
       paused = on;
       if (!hold2) quiet(on);
-      if (on) { if (!hold2 && !document.hidden) comment("pause", 1e9); say("Paused", "Space, click or tap to go on.", [["Go on", () => pause(false), "go"]]); live.textContent = "Paused"; } else { say(""); voice.classList.remove("on"); if (holding2) { holding2 = false; music?.hold(false); music?.play(fly ? "flight" : air, beat); } me.v = Math.min(me.v, flapOf(G.heat) * .8); }
+      if (on) { if (!hold2 && !document.hidden) comment("pause", 1e9); say("Paused", "Space, click or tap to go on.", [["Go on", () => pause(false), "go"]]); live.textContent = "Paused"; } else { say(""); voice.classList.remove("on"); if (holding2) { holding2 = false; music?.hold(false); music?.play(fly ? "flight" : air, beat); } else if (music?.position?.() === null) music.play(fly ? "flight" : air, beat); me.v = Math.min(me.v, flapOf(G.heat) * .8); }
       wake();
     }
 
@@ -845,7 +857,7 @@ var LazyGame = (() => {
         const cold = 1 - G.heat, n = Math.round(cold * 100), same = lastDeath && lastDeath === killer;
         lastDeath = killer;
         feel("fuming");
-        const long = stored("lazytype-game-long") || 0, record = G.time > long && tries > 1;
+        const long = count("lazytype-game-long"), record = G.time > long && tries > 1;
         if (G.time > long) store("lazytype-game-long", Math.round(G.time));
         const kind = n > 78 ? "almost" : same ? "same" : G.time < 3.2 ? "quick" : record ? "best" : "dead";
         say(`${n}%\u00a0calm. ${CLOSE.find(([m]) => n < m)[1].replaceAll(" ", "\u00a0")}`, line(kind) ?? told, [["Again", start, "go"], ["Let me out", plead]], cold);
@@ -872,7 +884,7 @@ var LazyGame = (() => {
       mode = "win"; t = 0; won = true;
       G.heat = 0;
       acts = []; strip = null; dark = 0; push = 1; topic = null;
-      const wins = (stored("lazytype-game-friend") || 0), lines = [...SCENES[wins ? 1 + (wins - 1) % (SCENES.length - 1) : 0]];
+      const wins = count("lazytype-game-friend"), lines = [...SCENES[wins ? 1 + (wins - 1) % (SCENES.length - 1) : 0]];
       if (!wins) { if (gone2) lines.splice(2, 0, "You left once. And you came back."); else if (tries >= 10) lines.splice(2, 0, "{n} times you fell. {n} times you got up."); }
       store("lazytype-game-friend", wins + 1); store("lazytype-game-fled", 0);
       peace = { lines, i: -1, hold: .9, invite: INVITES[wins % INVITES.length] };
@@ -894,7 +906,7 @@ var LazyGame = (() => {
         let text = p.lines[p.i];
         if (text[0] === "*") { text = text.slice(1); forgive(); }
         if (p.i === p.lines.length - 1) { me.sv += 7; me.lit = 1; }
-        utter(typeof LazyTaunts === "undefined" ? text.replace(/\{\w\}/g, "many") : LazyTaunts.fill(text, facts()), 1e9, true);
+        utter(typeof LazyTaunts === "undefined" ? text.replace(/\{\w\}/g, "many") : LazyTaunts.fill(text, facts({ n: Math.max(1, tries - count("lazytype-game-friend")) })), 1e9, true);
         p.hold = text === "..." ? .7 : p.i === p.lines.length - 1 ? .9 : 1.05;
       } else offer();
     }
@@ -907,7 +919,7 @@ var LazyGame = (() => {
       say(" ", last2, [["Fly", accept, "go"], ["Back to work", close]]);
       mid.classList.add("under");
       marks = report(false, 1);
-      utter(peace.invite, 1e9, true); voice.classList.add("up");
+      utter(peace.invite, 1e9);
       live.textContent = `${peace.invite} ${last2} ${marks}`;
     }
     function accept() {
@@ -1445,15 +1457,16 @@ var LazyGame = (() => {
       mid.hidden = true;
       for (const r of rows) { const set = r.set; r.set = []; rewrite(r, W / 2, Math.abs(r.y - H / 2) / 900, set); } // his thoughts spread out from his eyes
       music?.drop();
-      const quit = stored("lazytype-game-quit"), friend = stored("lazytype-game-friend") || 0;
+      const quit = count("lazytype-game-quit"), friend = count("lazytype-game-friend");
       if (quit) store("lazytype-game-quit", 0);
       if (friend) utter(pick(VOICE.relapse), 9000, true); else if (quit || typeof LazyTaunts === "undefined") utter(line("back") ?? "You like clicking. Fine. Give me that.", 9000, true); else if (tries) comment("intro", 9000, true); else utter("You like clicking. Fine. Give me that.", 9000, true);
     }
 
-    let turning = false;
+    let turning = false, usual = .03;
     function loop(now) {
       frame = 0;
-      const dt = Math.min((now - last) / 1000, .25);
+      const gap = Math.min((now - last) / 1000, .25), dt = gap > .1 && gap > usual * 3 ? .05 : gap; // a page that froze for once must not fly on blind; a slow one keeps its speed
+      usual += (gap - usual) * .2;
       last = now;
       if (mode === "enter" || mode === "leave") {
         t += Math.min(dt, .034); // a slow first frame must not skip the move
@@ -1525,7 +1538,7 @@ var LazyGame = (() => {
     const skip = () => { if (mode === "enter") t = 99; else if (mode === "leave") gone(); else return false; return true; };
     const poke = () => { if (skip()) return; if (mode === "win") { if (!finish()) peace.hold = 0; return; } if (mode === "won") return; if (mode === "talk") { if (!finish() && t > .15) ready(); } else if (!(calm && mode === "ready")) press(); };
     // The browser closes a dialog by itself when Escape comes twice; whatever way it happens, the way out is the same.
-    let asked = 0, since = 0, byKey = 0;
+    let asked = -1e9, since = 0, byKey = 0; // asked: long ago, also on a page that has just loaded
     const REFUSE = ["Escape? There is no escape.", "That key only works on lesser villains.", "Escape. A pretty word. Meaningless here.", "You press the door key. I ate the door.", "Esc... is that a spell? It fizzled.", "Nice try. The corner key obeys ME."];
     function escape(held) {
       const now = performance.now();
@@ -1533,9 +1546,9 @@ var LazyGame = (() => {
       if (held) { if (now - since > 900) close(); return; }
       if (calm || mode === "enter" || mode === "leave" || prior || now - asked < 4000) return close();
       asked = since = now;
-      const n = stored("lazytype-game-esc") || 0;
+      const n = count("lazytype-game-esc");
       store("lazytype-game-esc", n + 1);
-      truth.textContent = "Press Esc again to really leave";
+      truth.textContent = coarse ? "Once more to really leave" : "Press Esc again to really leave";
       truth.classList.add("lit");
       setTimeout(() => { truth.classList.remove("lit"); truth.textContent = honest; }, 4000);
       if (mode === "play" && !paused) { pause(true, false); }
@@ -1579,6 +1592,8 @@ var LazyGame = (() => {
     for (const type of ["pointerover", "focusin"]) on(mid, type, (e) => { const b = e.target.closest("button"), r = b?.getBoundingClientRect(); hover = r && (type === "pointerover" || keys) ? { x: r.left + r.width / 2 } : null; });
     on(mid, "pointerout", () => { hover = null; });
     on(document, "visibilitychange", () => { if (document.hidden) { if (mode === "play" && !paused) { pause(true); away = true; } quiet(true); } else { if (away) { away = false; comment("tab"); } if (!paused || holding2) quiet(false); wake(); } });
+    on(window, "blur", () => pause(true)); // another window has the keys now
+    on(dlg, "contextmenu", (e) => e.preventDefault()); // a menu over the page would take the keys while he flies on
     on(window, "resize", () => { if (mode === "enter") t = 99; if (mode === "leave") return gone(); resize(); wake(); });
     // "Let me out" is one of his tricks. Escape, Back, "Close" and holding the button are not.
     let outs = 0, dodges = 0, holding = 0, prior = null;
@@ -1632,7 +1647,7 @@ var LazyGame = (() => {
 
     // The Back button leaves too. The extra entry is taken away again by every other way out.
     let entry = true;
-    history.pushState({ ...history.state, lazygame: 1 }, "");
+    if (!history.state?.lazygame) history.pushState({ ...history.state, lazygame: 1 }, ""); // it is still there after a reload in the middle of a game
     on(window, "popstate", () => { entry = false; mode === "leave" ? gone() : close(); });
     sound.setAttribute("aria-pressed", String(!muted));
     tune();
@@ -1699,16 +1714,16 @@ var LazyGame = (() => {
     }
     // Kindness: a slow stroke, or Enter held down. Two seconds of it and he melts.
     function stroke(secs) {
-      if (busy || Date.now() < offer) return;
+      if (busy || performance.now() < offer) return;
       stroked += secs;
       if (stroked < 2) return;
       stroked = 0;
       clicks = 0; clearTimeout(cool); set(0);
       face.mood("happy");
       const can = tamed || stored(BEST)?.round;
-      offer = Date.now() + 8000;
+      offer = performance.now() + 8000;
       speak(can ? pick(["Fly with me? Then click me.", "I know a sky. Click me.", "One flight? Click me."]) : pick(["Mm.", "Fine. That is nice.", "Do not stop."]), "happy");
-      if (!can) offer = Date.now() + 2500;
+      if (!can) offer = performance.now() + 2500;
       setTimeout(() => { if (!busy) face.mood(rest()); }, can ? 8000 : 3500);
       flies = can;
     }
@@ -1720,7 +1735,7 @@ var LazyGame = (() => {
       if (dt > .35) stroked = 0; else if (d / dt > 15 && d / dt < 900) stroke(dt);
       was = { x: e.clientX, y: e.clientY, t: now };
     }, { passive: true });
-    btn.addEventListener("pointerenter", () => { if (!met && !busy && stored("lazytype-game-friend")) speak(pick(["Oh. It is you. Good.", "Hello again, friend.", "I was hoping it was you."]), "happy"); met = true; });
+    btn.addEventListener("pointerenter", () => { if (!met && !busy && count("lazytype-game-friend")) speak(pick(["Oh. It is you. Good.", "Hello again, friend.", "I was hoping it was you."]), "happy"); met = true; });
     btn.addEventListener("pointerleave", () => { was = null; stroked = 0; });
     let held = 0;
     btn.addEventListener("keydown", (e) => {
@@ -1732,17 +1747,17 @@ var LazyGame = (() => {
     });
 
     function hit() {
-      if (busy) return;
+      if (busy || api.now) return;
       stroked = 0;
-      if (flies && Date.now() < offer) {
+      if (flies && performance.now() < offer) {
         busy = true; offer = 0;
         hush(); talk?.hide();
         return open({ color, from: btn, fly: true, done: () => { busy = false; face.mood(rest()); } });
       }
       clearTimeout(cool);
-      const friend = stored("lazytype-game-friend");
+      const friend = count("lazytype-game-friend");
       if (!clicks && friend && !told3) { told3 = true; clicks = -5; speak("We talked about this.", "annoyed"); } // a friend gets a few more
-      if (!clicks && Date.now() < mellow) clicks = -6;
+      if (!clicks && performance.now() < mellow) clicks = -6;
       clicks++; pokes++;
       if (!(LEVEL[clicks] >= 5)) {
         set(LEVEL[clicks] ?? 0);
@@ -1758,11 +1773,12 @@ var LazyGame = (() => {
         el.removeEventListener("lazyface-launch", go);
         hush();
         talk?.hide();
+        if (api.now) { clicks = level = 0; busy = false; return face.rage?.(0); } // the other one on the page was faster
         open({ color, from: btn, done: ({ won }) => {
           clicks = level = 0;
           busy = false;
           face.rage?.(0);
-          if (won) { mellow = Date.now() + 600000; tamed = true; }
+          if (won) { mellow = performance.now() + 600000; tamed = true; }
           setTimeout(speak, 1700, won ? "Okay. Back to work." : pick(VOICE.bye), won ? "happy" : "annoyed");
         } });
       };
