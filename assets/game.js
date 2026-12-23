@@ -115,25 +115,25 @@ var LazyGame = (() => {
 
   // His mind, which is what the page is made of. n: how often he was poked. w: the word that was just fixed.
   const THOUGHTS = {
-    furious: 'Stop. Clicking. Me.|NO.|Who does that.|I was RESTING.|Poke. Poke. Poke. POKE.|My eye. My actual eye.|Enough. Enough. Enough.|I had one job and it was peaceful.|Give me room.|Every. Single. Click.|NOT TODAY.|I am a face, not a doorbell.|This is my page now.|Red. Everything is red.|Try that on a printer.|Hands off.|I felt all of them.|Do I look like a button.|No more. No. More.|WHY.|I said last warning.|There was a warning. A LAST one.|Typos everywhere and you click ME.|Out. Of. Patience.|Fix the words. Leave the face.|I am calm. I AM CALM.|Loud thoughts. Very loud thoughts.|Not one more click.',
-    fuming: 'That was {n} clicks. I counted.|{n} times. In the eye.|Clicking is not a conversation.|I keep a list. It is long.|People knock, you know.|One poke is hello. {n} is a problem.|I was holding still. Politely.|Nobody pokes the save icon.|I could have been a paper clip. Quiet life.|Complaint number {n}. Same as the others.|My rim still hurts.|It says mascot, not punch bag.|I have a good side. You missed it.|What was the plan at click ten.|A stroke would have been nice. Just saying.|I am writing this down.|There is a scroll wheel. Use that.|Somewhere a button feels left out.|I blink for a living and get this.|The nerve. The absolute nerve.|This page used to be about writing.|Still counting. Still {n}.|I will remember this at spell check.|No apology yet. I looked.|Rude. Underline that.|I do not click your face.',
-    annoyed: 'Oh good, another flap.|Take your time. I only live here.|As per my last blink.|Lovely flying. Very pointy.|I am sure that was on purpose.|Kindly refer to my earlier sigh.|Per company policy, ouch.|No no, go on. I will hold the keys.|Fine. That word did look better.|I had plans. They involved a nap.|Noted. Filed. Ignored.|Thanks in advance for not poking me.|Is this what teamwork feels like.|Some of us have margins to keep.|Let us circle back to the poking.|I suppose that comma can stay.|Slightly less red. Do not celebrate.|Somebody read the manual.|I would clap but, no hands.|Regards. Just regards. Not warm ones.|That typo was mine. I liked it.|You missed a spot. Kidding. Mostly.|Impressive. In a small way.|I am not smiling. That is the light.|Please hold. Your calm is important to us.|All right. All right.',
-    calm: 'A comma is a small rest. I like that.|I wonder if it is raining somewhere.|Naps are just long blinks.|What was I angry about. Something round.|Clouds do not have deadlines.|The word cosy looks like it feels.|Tuesday is a soft day.|I could go for a semicolon; half a nap.|Some letters lean on each other.|Soup. That is the whole thought.|It is quiet between two words.|Rain is the sky typing slowly.|The letter o is mostly room.|I should water the footnotes.|Somewhere a kettle is nearly done.|A good margin is like a window.|Blankets are paragraphs for people.|I forgot the middle of this|Old paper smells like afternoon.|Maybe I was a cat once. In italics.|Three dots and nowhere to be...|Pencils get shorter by being useful.|My eyes are getting heavy. In a good way.|Snow is weather with good spacing.|A yawn is a vowel that got away.',
-    happy: 'You are all right, you know.|Stay as long as you like.|That was a lovely comma.|I kept your pointer warm.|Everything is spelled correctly. Everything.|Let us do nothing, together.|The light is nice in here.|I forgive the poking. Most of it.|You fix words. I fix coffee. In my head.|Good page. Good company.|Take the slow road home.|I like how you hold a sentence.|Nothing is due.|Your typing sounds like rain.|We should do this without the shouting.|Look, a whole line with no mistakes.|Be kind to your wrists.|I saved you the good spot by the margin.|You came back for the last word. Sweet.|Blue looks good on both of us.|Rest your hands a moment.|I will watch the spelling. You watch the sky.|There is always one more nice word.|Thank you for the quiet.|Write to someone today.|Lazy is just careful with the hurry taken out.',
-    sleepy: 'It is late for a page.|My lids weigh about a word each.|Fly slower. I am nearly asleep.|Yawn. Pardon. Yawn.|The lamp in the margin is still on.|One more line, then bed.|Night shift for commas.|The keys are colder at night.|I will rest one eye. Then the other.|Mind the moon.|Everyone else is offline.|Pillow is a word that works.|Quiet. The nouns are sleeping.|I could sleep on this rim.|The clock types so slowly now.|Tuck in the last sentence.|Warm milk, plain font.|Do not wake the capital letters.|We are the only light on.|Good night, top margin.|Good night, page number.|I dreamt I was a paragraph.|Hold on, I am drifting.|Stars are just full stops.|Close the book softly.',
-    dreamy: 'The page has no edges up here.|I think we passed the footnotes.|Everything is slightly round.|A whale made of adverbs. Wave.|The letters are humming.|We could land on that cloud. It is a Q.|My rim tastes like blue.|There goes a flock of apostrophes.|Down is only a suggestion.|I can see the back of the alphabet.|The sea is one long sentence.|Someone left the sky in italics.|If I blink we may be elsewhere.|That star is misspelled. I like it.|The wind knows shorthand.|We are inside a comma now.|Time is double spaced.|I found the word I lost in May.|Your hand is made of light.|The moon is an o with ambition.|Nobody has clicked here before.|Listen. The silence has a serif.|Every key is a small roof.|We could just keep going.|I hope this is not a draft.',
-    stand: 'I am fine.|I am NOT fine.|You did fix the words.|YOU POKED ME.|It was only a few clicks.|It was {n}.|Let it go.|NEVER.|A nap would be good.|NAPS ARE FOR LATER.|You are trying.|I AM ALSO TRYING.|Breathe.|I DO NOT HAVE LUNGS.|One more word and I am done.|ONE MORE WORD AND I AM DONE.|Blue is nice.|RED IS FASTER.|We could just stop.|WE COULD ALSO NOT.|I kind of like you.|DO NOT WRITE THAT DOWN.|The page is nearly tidy.|MESS IT UP.|Soft thoughts. Soft thoughts.|LOUD THOUGHTS.|Is that a smile coming.|IT IS A CRAMP.',
+    furious: "STOP POKING ME.|OW.|THAT WAS MY EYE.|WHO DOES THAT.|I WAS NAPPING.|NOT A BUTTON.|NO.|STOP.|WHY.|LEAVE ME ALONE.|DO NOT TOUCH ME.|I SAID STOP.|SO RUDE.|I AM SO MAD.|HANDS OFF.|STOP IT.|THAT HURT.|I FELT THAT.|ENOUGH.|GO AWAY.|POKE POKE POKE.|HOW WOULD YOU LIKE IT.|NOT FUNNY.|MY POOR EYE.|ARE YOU SERIOUS.",
+    fuming: "{n} times. I counted.|You poked me {n} times.|Who pokes a face?|I was having a nice day.|You could say sorry.|Still mad.|Very mad.|That really hurt.|I was asleep.|Do you do this to everyone?|I did nothing to you.|Not cool.|I am not over it.|You think this is funny?|Say sorry.|My eye still hurts.|I am small. And angry.|Pick on someone your size.|Unbelievable.|I will remember this.|So annoying.|Why me?|I liked you, you know.|Nope. Still mad.|Do not even look at me.",
+    annoyed: "Oh great. You are still here.|Fine. That was a good fix.|Whatever.|I am not looking.|Okay, I looked.|Do not think this helps.|It helps a little.|I am still upset.|Sigh.|You missed a spot.|Yeah, yeah.|I am ignoring you.|Not working.|Okay, it is working a bit.|I could be napping.|Hmpf.|I guess that was nice.|Do not smile at me.|You owe me a nap.|Fine.|Just saying, it hurt.|One nice word does not fix it.|Two might.|I am thinking about it.|Still a bit mad.",
+    calm: "That was a nice fix.|I am still mad. A little.|Maybe I yelled too much.|I could go for a nap.|You are not so bad.|Why was I so angry?|Okay, this is kind of fun.|I feel better.|Do not poke me again, okay?|My eye is fine now.|Thanks for fixing that.|I am almost smiling.|It is quiet now. I like it.|You are good at this.|I might forgive you.|Sorry for yelling.|I needed this.|We could be friends.|I am a little embarrassed.|Just a few more words.|You are trying. I can tell.|That was sweet.|Deep breath.|I was a bit loud.|Okay. Better.",
+    happy: "You are okay.|This is nice.|Best friends?|Sorry I yelled.|Nap later?|I like you.|Look, no mistakes!|You fixed everything.|I feel great.|Thank you.|High five!|You are fun.|Stay a while.|We are good now.|I am so happy.|Let us never fight again.|You are my favourite.|No more poking, okay?|What a nice day.|I was being silly.|You are pretty cool.|Yay.|All better.|Let us fly!|Hugs.",
+    sleepy: "So sleepy.|Is it late?|Five more minutes.|Yawn.|You should sleep too.|My eyes are closing.|This is cozy.|Good night. Almost.|Wake me up if we crash.|Shhh.|I love naps.|Just resting my eyes.|Are you tired?|Zzz.|I am awake. I am awake.|So soft.|Nap time soon.|Night night.|One more flight. Then bed.|Still here. Barely.",
+    dreamy: "We are so high up.|Wow.|Look how far we came.|I can see everything.|Is this a dream?|It is so pretty up here.|I could do this forever.|Do not wake me up.|Everything is tiny.|We are flying!|I never want to land.|Hello, clouds.|You and me.|This is the best.|How are we doing this?|I am not scared. Are you?|So quiet up here.|Hold on to me.|Amazing.|More. More!",
+    stand: "I am fine.|I AM NOT FINE.|You did fix the words.|YOU POKED ME.|It was only a few times.|IT WAS {n}.|Let it go.|NEVER.|I could just forgive you.|NO.|You are being nice.|IT IS A TRICK.|I kind of like you.|DO NOT SAY THAT.|I am tired of being mad.|I AM NOT TIRED.|One more word.|ONE MORE WORD.|Almost okay.|NOT YET.|Deep breath.|GRRR.|We could be friends.|STOP IT.|I want a hug.|NO I DO NOT.",
   };
   const EVENTS = {
-    wee: 'Wee.|Careful. I bruise.|That one brushed my rim.|Close. Do it again.',
-    laugh: 'Ha.|Ha. Ha. Ha.|My sides. I have four of them.|Hehe. The key said ow.',
-    glad: '{w}. Lovely.|{w}, all tidy. Thank you.|You fixed {w}. My favourite.',
-    far: 'Look how far we are.|I have never been this high up the page.',
-    near: 'Close. I felt the draft of that.|That key almost had a new friend.|A hair. A single hair.',
-    loss: 'There it goes.|Gravity is on my side.|I told the keys to stand there.',
-    out: 'Out. You said out. To me.|There is a door. It is painted on.|Leaving is a strong word.',
-    long: 'You are still here. Hm.|This is going on longer than I planned.',
-    fixed: '{w}. Yes. Like that.|Someone fixed {w}. It was not me.|{w}, spelled properly. How dare it.',
+    fixed: "{w}. Better.|You fixed {w}. Okay, nice.|{w}. Fine, that helped.",
+    wee: "Wheee!|That was close!|Whoa!|Do it again!",
+    laugh: "HA!|Hahaha!|Got you!|That was funny.",
+    glad: "{w}! Thank you!|You fixed {w}!|{w}. Perfect.",
+    far: "Look how far we are!|We are so high!",
+    near: "Close one.|Almost got you.|Lucky.",
+    loss: "Got you.|I win.|Ha ha ha.",
+    out: "You want to leave? No.|You started this.|Not yet.",
+    long: "Why are you still here?|Hey. Stop being good.",
   };
   const OMENS = {
     wind: 'It is getting stuffy in here.',
@@ -153,18 +153,27 @@ var LazyGame = (() => {
   const TYPOS = [["teh", "the"], ["thier", "their"], ["wich", "which"], ["freind", "friend"], ["recieve", "receive"], ["alot", "a lot"], ["becuase", "because"], ["wierd", "weird"],
     ["adress", "address"], ["untill", "until"], ["tommorow", "tomorrow"], ["definately", "definitely"], ["seperate", "separate"], ["dont", "don't"], ["realy", "really"], ["beleive", "believe"]];
   const STACKS = ["SORRY", "LATER", "MAYBE", "TYPING", "DRAFT", "REPLY", "OOPS", "QWERTY", "PLEASE", "SHIFT", "ESCAPE", "COMMA"];
-  const HIT = [(k) => `The ${k} key got you.`, (k) => `${k}. Of all the keys.`, (k) => `The ${k} key was there the whole time.`];
-  const FELL = ["You fell off the page.", "That was the bottom margin."];
+  const HIT = [(k) => `The ${k} got you. Ha!`, (k) => `You hit the ${k}. Again.`, (k) => `The ${k} did not even move.`];
+  const FELL = ["You fell. I just watched.", "That was the floor."];
   const DECOYS = ["the", "their", "which", "friend", "receive", "because", "weird", "until", "really", "don't", "address", "believe"];
-  const WARNINGS = [["Warning", "You are still here."], ["Notice", "This is a notice."], ["Error", "Mercy not found."], ["Reminder", "I can see you."], ["Update", "Anger is up to date."], ["Alert", "Nothing. Carry on."]];
+  const WARNINGS = [["Notice","I am mad at you."],["Warning","Still angry."],["Error","You poked me."],["Reminder","Say sorry."],["Update","Still not over it."],["Alert","Made you look."]];
   const VOICE = {
-    wind: ["Winds of the left margin!", "Rise, draft! Rise!"], squeeze: ["Close, gates! CLOSE!", "Too wide. Let me fix that."], blink: ["Darkness... my old desk lamp.", "I rest my eyes. You do not."],
-    swap: ["I corrected that one. You are welcome.", "Behold, spelling! My darkest art."], warn: ["Read this scroll. Quickly.", "A notice! From management. Me."], hold: ["Go through, small one. I hold the gate.", "This gap is wide. You are welcome."],
-    feint: ["Fooled! That was the other trick.", "I changed my mind. Villains may."], stand: ["No. NO. I was not finished being angry!", "One last chapter. The LOUD one!"], worse: ["Again. But worse. For the both of us."], relapse: ["I take it back. All of it.", "We were friends! For an ENTIRE afternoon!"],
-    bye: ["Leaving. Typical.", "Fine. Take it."], cool: ["Hm. That is better."], win: [""],
+    wind: ["Let me blow you away.","Whoosh!"],
+    squeeze: ["Too easy. Let me close that.","Closing!"],
+    blink: ["Lights off!","Now you see me. Now you do not."],
+    swap: ["Look again. That one is right.","I changed one. Good luck."],
+    warn: ["Look over there!","Hey, read this!"],
+    hold: ["Go. I will hold it open.","Quick, go through!"],
+    feint: ["Ha! Tricked you.","Changed my mind."],
+    stand: ["No! I am not done being mad!","Wait. I am still angry. I AM!"],
+    worse: ["Again? Okay. This one is worse."],
+    relapse: ["And now I am mad again.","We were friends! Why?"],
+    bye: ["Bye, then.","Fine. Take it."],
+    cool: ["Okay. That is better."],
+    win: [""],
   };
-  const LAUGH = ["Ha. That was my fault.", "Worth it.", "I meant to do that.", "Ow. Again?"];
-  const CLOSE = [[15, "Not even warm."], [35, "Barely."], [60, "Getting somewhere."], [80, "So close."], [101, "That one hurt."]];
+  const LAUGH = ["Ow. Again?","Hahaha. Oops.","My fault. I was looking at the view.","We crashed! That was fun."];
+  const CLOSE = [[15,"Still angry."],[35,"Still pretty mad."],[60,"Not bad."],[80,"So close!"],[101,"Are you KIDDING me."]];
 
   // World units: the pointer is about 36 long, he is 54 across. Everything is tuned in these and scaled to the screen.
   // His temper, 1 to 0, makes everything faster and twitchier. Every round is a notch harder.
@@ -483,7 +492,7 @@ var LazyGame = (() => {
       const kind = topic?.kind ?? (G.time > 38 && Math.random() < .5 ? "long" : idle > 2.4 ? "hover" : me.y < H * .22 ? "high" : me.y > H * .76 ? "low" : air === "calm" ? (Math.random() < .5 ? "guide" : "calmer") : null);
       topic = null;
       if (!kind) return void (since > gap + 1.6 && comment("filler"));
-      if (kind === "guide") { const c = cols.find((c) => !c.done && eta(c) > .5); return void (c && utter(c.mid < me.y - 40 ? "Upward, small one. The gap is high." : c.mid > me.y + 40 ? "Lower. The next gap rests below." : "Straight on. You have this.", 1600)); }
+      if (kind === "guide") { const c = cols.find((c) => !c.done && eta(c) > .5); return void (c && utter(c.mid < me.y - 40 ? "Up! Go up!" : c.mid > me.y + 40 ? "Down a bit." : "Straight on. You got this.", 1600)); }
       if (VOICE[kind]) speak(kind, 1900); else comment(kind, 1900);
       eye.act = { high: "roll", low: "roll", hover: "squint", near: "squint", decoy: "laugh", missed: "laugh", long: "squint" }[kind] ?? "laugh"; eye.acting = .7;
     }
@@ -787,7 +796,7 @@ var LazyGame = (() => {
       clear();
       mode = "ready"; t = 0;
       say("");
-      const tip = fly ? "" : "He is angry. Fix typos to calm him down.";
+      const tip = fly ? "" : "He is mad at you. Fix typos to calm him down.";
       if (calm) say(fly ? "Want to fly?" : tip, fly ? `${how} to flap.` : "", [[fly ? "Fly" : "Play", start, "go"]]);
       else if (tip) { utter(tip, 1e9, true); }
       else voice.classList.remove("on");
@@ -833,7 +842,7 @@ var LazyGame = (() => {
       chain();
       const neat = off < .03;
       if (music?.tap) music.tap(neat, combo); else ding(neat ? 1318.5 : 880, neat ? 1318.5 : 880, .07, "sine", .035);
-      if (neat && clock - praised > 1.6 && !words.some((o) => Math.abs(o.x - me.x) < 120)) { praised = clock; praise = { text: pick(["Neat.", "On time.", "Hm!", "Crisp.", "Tidy.", "Just so."]), t: 0, x: me.x - 6, y: me.y - 30 }; }
+      if (neat && clock - praised > 1.6 && !words.some((o) => Math.abs(o.x - me.x) < 120)) { praised = clock; praise = { text: pick(["Nice.", "Cool.", "Hey!", "Smooth.", "Wow.", "Okay!"]), t: 0, x: me.x - 6, y: me.y - 30 }; }
       return true;
     }
     function flap() {
@@ -932,23 +941,14 @@ var LazyGame = (() => {
       live.textContent = `${title.textContent} ${note.hidden ? "" : note.textContent} ${marks}`;
     }
     // The end of the fight is a small scene. A press finishes the line, the next one goes on.
-    const SCENES = [
-      ["You clicked me {c} times.", "And then you fixed every word.", "...", "*I forgive you.", "Here. Be nice."],
-      ["Look at this page.", "Not one mistake left. I checked. Twice.", "*I forgive you. Again.", "Your pointer. I polished it."],
-      ["I had a longer speech prepared.", "It was mostly shouting.", "...", "*It is all right now.", "Take this. It misses you."],
-      ["Round {r}. You came back on purpose.", "Nobody comes back on purpose.", "*Forgiven. Obviously.", "Here. Both hands."],
-      ["The keys asked me to stop.", "They like you. They told me.", "...", "*So do I.", "Your pointer, brave one."],
-      ["I counted your falls. {n}.", "I also counted how often you got up.", "*Same number. I forgive you.", "Here. Wear it well."],
-      ["It is quiet in my head.", "You did that. With spelling.", "...", "*Thank you. And... forgiven.", "Be gentle with this."],
-    ];
-    const INVITES = ["I may have overreacted. Fly with me?", "That was not my best paragraph. Fly with me?", "I said things. In capitals. Fly with me?", "You may keep the pointer. And the company. Fly?", "Let us never discuss the clicking. Fly instead?", "I was not angry. I was in bold. Fly with me?",
-      "My tone was... a lot. Fly with me?", "I have been told I shout. By me. Fly?", "The keys were too much. I see that now. Fly?", "I would take back the wind. All of it. Fly with me?"];
+    const SCENES = [["You poked me {c} times.","And then you fixed everything.","...","*Okay. I forgive you.","Sorry I yelled. Here, take this back."],["You did it again.","I tried to stay mad. I really did.","*I forgive you. Again.","Here. Your pointer."],["I was going to yell some more.","But I do not feel like it.","...","*We are good.","This is yours. Sorry."],["You came back.","Even after all that yelling.","*Okay. Friends?","Take your pointer. Be nice with it."],["Fine. FINE. You win.","...","*Come here. I forgive you.","And please stop poking me."]];
+    const INVITES = ["I may have overreacted. Fly with me?","That was a lot of yelling. Want to fly?","I feel better now. Want to fly?","No more fighting. Fly with me?","I know something more fun. Fly with me?"];
     function win() {
       mode = "win"; t = 0; won = true;
       G.heat = 0;
       acts = []; strip = null; dark = 0; push = 1; topic = null;
       const wins = count("lazytype-game-friend"), lines = [...SCENES[wins ? 1 + (wins - 1) % (SCENES.length - 1) : 0]];
-      if (!wins) { if (gone2) lines.splice(2, 0, "You left once. And you came back."); else if (tries >= 10) lines.splice(2, 0, "{n} times you fell. {n} times you got up."); }
+      if (!wins) { if (gone2) lines.splice(2, 0, "You even left once. But you came back."); else if (tries >= 10) lines.splice(2, 0, "It took you {n} tries. You never gave up."); }
       store("lazytype-game-friend", wins + 1); store("lazytype-game-fled", 0);
       peace = { lines, i: -1, hold: .9, invite: INVITES[wins % INVITES.length] };
       for (const o of words) if (!o.lie && !o.fixed) o.fixed = -Math.max(0, o.x - me.x) / 900; // a wave across the page
@@ -1533,7 +1533,7 @@ var LazyGame = (() => {
       music?.drop();
       const quit = count("lazytype-game-quit"), friend = count("lazytype-game-friend");
       if (quit) store("lazytype-game-quit", 0);
-      if (friend) utter(pick(VOICE.relapse), 9000, true); else if (quit || typeof LazyTaunts === "undefined") utter(line("back") ?? "You like clicking. Fine. Give me that.", 9000, true); else if (tries) comment("intro", 9000, true); else utter("You like clicking. Fine. Give me that.", 9000, true);
+      if (friend) utter(pick(VOICE.relapse), 9000, true); else if (quit || typeof LazyTaunts === "undefined") utter(line("back") ?? "You like clicking? Fine. Give me that.", 9000, true); else if (tries) comment("intro", 9000, true); else utter("You like clicking? Fine. Give me that.", 9000, true);
     }
 
     let turning = false, usual = .03;
@@ -1615,7 +1615,7 @@ var LazyGame = (() => {
     const poke = () => { if (skip()) return; if (mode === "win") { if (!finish()) peace.hold = 0; return; } if (mode === "won") return; if (mode === "talk") { if (!finish() && t > .15) ready(); } else if (!(calm && mode === "ready")) press(); };
     // The browser closes a dialog by itself when Escape comes twice; whatever way it happens, the way out is the same.
     let asked = -1e9, since = 0, byKey = 0; // asked: long ago, also on a page that has just loaded
-    const REFUSE = ["Escape? There is no escape.", "That key only works on lesser villains.", "Escape. A pretty word. Meaningless here.", "You press the door key. I ate the door.", "Esc... is that a spell? It fizzled.", "Nice try. The corner key obeys ME."];
+    const REFUSE = ["Nice try.","Esc? No.","That key does not work on me.","You are not leaving. You poked me.","Ha. No.","Nope."];
     function escape(held) {
       const now = performance.now();
       byKey = now;
@@ -1686,7 +1686,7 @@ var LazyGame = (() => {
       outs++;
       remark("out");
       if (outs === 1) { shut.textContent = "Please let me out"; answer("No.", was); dodges = 3; }
-      else if (outs === 2) { shut.textContent = "Let me stay"; slip(0, 0); feel("happy"); answer("See. You like it here.", was); setTimeout(() => { if (!peace) feel(mode === "over" ? "fuming" : moodNow()); }, 1500); }
+      else if (outs === 2) { shut.textContent = "Let me stay"; slip(0, 0); feel("happy"); answer("See? You like it here.", was); setTimeout(() => { if (!peace) feel(mode === "over" ? "fuming" : moodNow()); }, 1500); }
       else if (outs === 3) { prior = { mode, paused }; snapshot(); mode = "leave"; t = 0; dlg.classList.remove("on"); }
       else { answer("Fine. Leave.", was); feel("annoyed"); setTimeout(close, 900); }
     }
@@ -1702,7 +1702,7 @@ var LazyGame = (() => {
       dlg.classList.add("on");
       eye.l = eye.r = .03;
       shut.textContent = "Let me out";
-      answer("You really thought.", p.mode);
+      answer("You really thought I would let you out?", p.mode);
     }
     shut.onclick = () => { if (!holding) plead(); };
     plain.onclick = close;
@@ -1750,7 +1750,7 @@ var LazyGame = (() => {
 
   // Rage: quick clicks add up, being left alone wears it off.
   const LEVEL = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5];
-  const LINES = [, ["Hey.", "Yes?"], ["Stop that.", "That was my eye."], ["I am trying to work here.", "I am counting these."], ["Last one. I mean it."], ["Right. That is it."]];
+  const LINES = [, ["Hey!", "Yes?"], ["Stop that.", "That was my eye!"], ["I said stop.", "Seriously. Stop."], ["Last warning. I mean it."], ["OKAY. THAT IS IT."]];
 
   function attach(face, { color, button, rest = () => "idle" } = {}) {
     style();
@@ -1803,7 +1803,7 @@ var LazyGame = (() => {
       face.mood("happy");
       const can = tamed || stored(BEST)?.round;
       offer = performance.now() + 8000;
-      speak(can ? pick(["Fly with me? Then click me.", "I know a sky. Click me.", "One flight? Click me."]) : pick(["Mm.", "Fine. That is nice.", "Do not stop."]), "happy");
+      speak(can ? pick(["Want to fly? Click me.", "Fly with me? Click me."]) : pick(["Aww.", "That is nice.", "Okay, I like that."]), "happy");
       if (!can) offer = performance.now() + 2500;
       setTimeout(() => { if (!busy) face.mood(rest()); }, can ? 8000 : 3500);
       flies = can;
@@ -1816,7 +1816,7 @@ var LazyGame = (() => {
       if (dt > .35) stroked = 0; else if (d / dt > 15 && d / dt < 900) stroke(dt);
       was = { x: e.clientX, y: e.clientY, t: now };
     }, { passive: true });
-    btn.addEventListener("pointerenter", () => { if (!met && !busy && count("lazytype-game-friend")) speak(pick(["Oh. It is you. Good.", "Hello again, friend.", "I was hoping it was you."]), "happy"); met = true; });
+    btn.addEventListener("pointerenter", () => { if (!met && !busy && count("lazytype-game-friend")) speak(pick(["Hey, it is you!", "Hi, friend!", "You came back!"]), "happy"); met = true; });
     btn.addEventListener("pointerleave", () => { was = null; stroked = 0; });
     let held = 0;
     btn.addEventListener("keydown", (e) => {
@@ -1837,7 +1837,7 @@ var LazyGame = (() => {
       }
       clearTimeout(cool);
       const friend = count("lazytype-game-friend");
-      if (!clicks && friend && !told3) { told3 = true; clicks = -5; speak("We talked about this.", "annoyed"); } // a friend gets a few more
+      if (!clicks && friend && !told3) { told3 = true; clicks = -5; speak("Hey. We talked about this.", "annoyed"); } // a friend gets a few more
       if (!clicks && performance.now() < mellow) clicks = -6;
       clicks++; pokes++;
       if (!(LEVEL[clicks] >= 5)) {
