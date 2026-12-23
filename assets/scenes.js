@@ -238,22 +238,6 @@
       clearTimeout(idle);
       idle = setTimeout(() => { for (const f of all) f.look(innerWidth * .5, innerHeight * .5); }, 420);
     }, { passive: true });
-    if (coarse && small && typeof LazyFace !== "undefined") {
-      const b = el("button", "buddy"), home = qa("#hero-face, #demo, .look"), seen = new Set();
-      b.type = "button"; b.setAttribute("aria-label", "Say hello to the LazyType face"); b.hidden = true;
-      document.body.append(b);
-      const f = LazyFace.mount(b, { size: 44 });
-      all.push(f);
-      b.onclick = () => { f.poke(); f.mood("happy"); setTimeout(() => f.mood("idle"), 1600); };
-      const io = new IntersectionObserver((es) => {
-        for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
-        const show = !seen.size;
-        if (show === !b.hidden) return;
-        if (show) { b.hidden = false; move(b, { transform: "translateY(90px) rotate(-14deg)" }, {}, { duration: 900 }); f.mood("idle"); }
-        else b.animate([{}, { transform: "translateY(90px)" }], { duration: 220, easing: "ease-in" }).onfinish = () => { b.hidden = seen.size > 0; };
-      });
-      for (const x of home) io.observe(x); // he is never on screen twice
-    }
   }
 
   // Privacy: one sentence makes the round trip.

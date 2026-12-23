@@ -24,7 +24,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LazyType">
-<script>document.documentElement.classList.add("js")</script>
+<script>
+document.documentElement.classList.add("js");
+// Refreshed while the mascot had them: keep the page dark until he is back, five seconds at most. A new tab or a new visit is always the plain page.
+try {
+  const app = matchMedia("(display-mode: standalone)").matches, held = JSON.parse((app ? localStorage : sessionStorage).getItem("lazytype-held"));
+  if (held && (app ? Date.now() - held.at < 3e5 : performance.getEntriesByType("navigation")[0]?.type === "reload") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    window.lazyHeld = held;
+    document.documentElement.classList.add("held");
+    setTimeout(() => document.documentElement.classList.remove("held"), 5000);
+  }
+} catch {}
+</script>
 <style>
 :root {
   --bg: #000; --tile: #0b0b0c; --raise: #161618; --line: #ffffff17; --line-2: #ffffff26;
@@ -51,6 +62,7 @@ p { text-wrap: pretty; }
 img, svg { display: block; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 3px; border-radius: 8px; }
+.held body { visibility: hidden; } .held dialog.lg { visibility: visible; }
 [hidden], html:not(.js) .js-only { display: none !important; }
 code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .86em; }
 :not(pre) > code { color: var(--fg); }
@@ -212,8 +224,8 @@ kbd {
 .seg span { display: grid; place-items: center; min-height: 36px; padding: 0 10px; border-radius: 9px; font-size: .875rem; font-weight: 500; color: var(--dim); white-space: nowrap; transition: background .2s, color .2s; }
 .seg input:checked + span { background: #3a3a3f; color: var(--fg); }
 .seg input:focus-visible + span { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
-.seg:has(legend) { margin-top: 44px; }
-.seg legend { position: absolute; top: -44px; left: 0; font-weight: 600; }
+.seg:has(legend) { margin-top: 3.4rem; }
+.seg legend { position: absolute; bottom: calc(100% + .6rem); left: 0; font-weight: 600; }
 
 .store { display: flex; flex-direction: column; }
 .route { display: grid; position: relative; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; gap: 8px; padding: 46px 0 28px; }
@@ -228,7 +240,6 @@ kbd {
 .hold::before { content: ""; width: 10px; height: 12px; border: solid #a1a1a8; border-width: 0 3px; }
 .hold[data-held="true"]::before { width: 0; height: 0; border-width: 7px 0 7px 11px; border-color: transparent transparent transparent #a1a1a8; }
 .hold:hover { background: var(--raise); }
-.buddy { position: fixed; z-index: 9; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); width: 52px; height: 52px; padding: 4px; border-radius: 27%; }
 .say { display: none; font-size: 1rem; min-height: 5.6em; }
 .store .fine { margin-top: auto; }
 .store:not(:has(#learn-local:checked, #learn-off:checked)) .both, .store:has(#learn-local:checked) .local, .store:has(#learn-off:checked) .off { display: block; }
@@ -317,7 +328,7 @@ pre { margin: 18px 0 0; padding: 18px 20px; background: #101012; border-radius: 
 @media (pointer: coarse) { /* thumbs */
   .brand, .nav nav a, .actions .link { min-height: 44px; display: inline-flex; align-items: center; }
   .dock button, .chips button { min-height: 44px; } .seg label span { min-height: 44px; min-width: 40px; } .lt-btn { flex: none; } .swatches button { width: 44px; height: 44px; } .swatches div { gap: 0; }
-  .menu button { min-height: 44px; } .chip { padding: 10px 18px; } .card .end button { min-height: 44px; padding: 6px 14px; } .toast button, .hold { min-width: 44px; min-height: 44px; }
+  .menu button { min-height: 44px; } .chip { padding: 10px 18px; min-height: 44px; } .nav nav a { min-width: 40px; justify-content: center; } .card .end button { min-height: 44px; padding: 6px 14px; } .toast button, .hold { min-width: 44px; min-height: 44px; }
   .tile, .plats tr, .steps li { transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); } .tile:active { transform: scale(.985); }
   .link:active, .nav nav a:active, .brand:active { opacity: .6; }
 }
@@ -345,12 +356,17 @@ pre { margin: 18px 0 0; padding: 18px 20px; background: #101012; border-radius: 
 }
 @media (max-width: 640px) {
   :root { --pad: 22px; --gap: 16px; }
-  .wrap { width: calc(100% - 40px); }
+  .wrap { width: calc(100% - 40px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
   body { font-size: 1rem; }
-  .nav nav { gap: 18px; } .nav nav a { font-size: .875rem; } .nav nav a:nth-child(-n + 2) { display: none; }
-  .hero { padding: 12px 0 32px; gap: 24px; grid-template-rows: 1fr minmax(200px, auto); }
-  .live-in, .live h1 { font-size: min(27cqw, 12.6svh); } .live-in { min-height: 4.48em; } .line, .live textarea { font-size: calc(min(27cqw, 12.6svh) * var(--k, 1)); }
-  .hero-low { gap: 20px 12px; } .hero-low > div { display: contents; } .hero-low p { grid-column: 1 / -1; font-size: 1.0625rem; } .face.hero-face { --s: 80px; } .hero-low { column-gap: 24px; } .actions { margin: 0; align-self: center; gap: 18px 16px; } .actions .link { font-size: .9375rem; } .cap { padding: 0 14px; font-size: 1.0625rem; }
+  .nav .wrap { flex-wrap: nowrap; } .nav .brand { font-size: min(1rem, 5.4vw); } .nav nav { gap: min(18px, 4vw); } .nav nav a { font-size: min(.875rem, 4.6vw); } .nav nav a:nth-child(-n + 2) { display: none; }
+  /* The first screen is exactly what is left under the header with the address bar showing: headline, him, one line, the key. */
+  .nav .wrap { min-height: 56px; }
+  .hero { min-height: calc(100svh - 56px - env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 14px; padding: 14px 0 calc(22px + env(safe-area-inset-bottom)); }
+  .live { width: 100%; align-self: auto; flex: none; } .live-in, .live h1 { font-size: min(15.4cqw, 15svh); } .line, .live textarea { font-size: calc(min(15.4cqw, 15svh) * var(--k, 1)); }
+  .hero-low { flex: 1; display: grid; grid-template: minmax(0, 1fr) auto auto / 1fr; gap: 16px; align-items: center; } .hero-low > div { display: contents; }
+  .hero-low p { grid-area: 2 / 1; font-size: 1.0625rem; line-height: 1.4; text-wrap: balance; } .hero-low p > span { display: none; } .hero-low p::before { content: "Fixes your typos in any text box, with one key."; }
+  .hero-low .actions { grid-area: 3 / 1; margin: 0; gap: 8px 22px; } .actions .link { font-size: 1rem; } .cap { padding: 0 20px; font-size: 1.125rem; }
+  .hero-btn { grid-area: 1 / 1; justify-self: center; } .face.hero-face { --s: clamp(72px, min(46vw, 25svh, 50svh - 8.2rem), 190px); }
   .sec { padding-top: 112px; } .head { margin-bottom: 36px; }
   .mail { padding: 0 20px; } .field { padding: 20px 20px 8px; font-size: 1.1875rem; min-height: 250px; } .win-foot { padding: 10px 12px 14px 20px; }
   .stage > .menu { right: 10px; bottom: 64px; }
@@ -366,7 +382,7 @@ pre { margin: 18px 0 0; padding: 18px 20px; background: #101012; border-radius: 
   .steps li { padding: 0 0 36px 52px; }
   .foot { margin-top: 96px; }
 }
-@media (max-width: 420px) { .hero { grid-template-rows: 1fr minmax(269px, auto); } }
+@media (max-width: 380px) { .fake-tools { display: none; } .swatches div { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) {
   .w { transform: rotate(var(--a)); }
   html { scroll-behavior: auto; }
@@ -410,7 +426,7 @@ Sned it rihgt.</textarea>
     </div>
     <div class="hero-low">
       <div>
-        <p>LazyType catches spelling and grammar mistakes in any text box and fixes them all with one key. It runs on your own Cloudflare Worker, for free. <span class="js-only" id="line-help">This headline is a text box too.</span></p>
+        <p><span>LazyType catches spelling and grammar mistakes in any text box and fixes them all with one key. It runs on your own Cloudflare Worker, for free. </span><span class="js-only" id="line-help">This headline is a text box too.</span></p>
         <div class="actions">
           <button type="button" class="keys-btn js-only" id="line-fix" aria-label="Fix every mistake, Alt G"><span class="cap fine-only" id="cap-alt">Alt</span><span class="cap go" id="cap-g"><span class="fine-only">G</span></span><span class="do" id="fix-do">Fix it</span></button>
           <a class="link" href="#setup">How to get it</a>
@@ -640,8 +656,8 @@ npx wrangler secret put LG_TOKEN</code></pre></li>
   </div>
 </footer>
 
-<script src="assets/face.js?v=2612231241" defer></script>
-<script src="assets/rules.js?v=2612231241" defer onerror="document.documentElement.classList.remove('js')"></script>
-<script src="assets/site.js?v=2612231241" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/face.js?v=2612231300" defer></script>
+<script src="assets/rules.js?v=2612231300" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/site.js?v=2612231300" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

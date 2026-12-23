@@ -9,6 +9,8 @@ function mountFace(box) {
   try {
     box.append(layer);
     const f = LazyFace.mount(layer, { size: box.clientWidth });
+    let size = box.clientWidth; // turning a phone changes it
+    new ResizeObserver(() => { if (box.clientWidth && box.clientWidth !== size) f.resize(size = box.clientWidth); }).observe(box);
     img.remove();
     return f;
   } catch {
@@ -622,13 +624,15 @@ if (bigFace) {
   for (const [id, face] of [["hero-face", lineFace], ["big-face", bigFace]]) {
     const btn = $(id);
     let ready = false;
-    const reach = () => (extras ??= load("assets/bubble.js?v=2612231241").catch(() => {}).then(() => load("assets/game.js?v=2612231241"))).then(() => {
+    const reach = () => (extras ??= load("assets/bubble.js?v=2612231300").catch(() => {}).then(() => load("assets/game.js?v=2612231300"))).then(() => {
       if (ready) return;
       ready = true;
-      face.handle = LazyGame.attach(face, { color: () => ink, button: btn, rest: () => (face === bigFace ? $("face-ctl").querySelector("[aria-pressed=true][data-mood]")?.dataset.mood : null) ?? "idle" });
+      face.handle = LazyGame.attach(face, { color: () => ink, button: btn, rest: () => (face === bigFace ? $("face-ctl").querySelector("[aria-pressed=true][data-mood]")?.dataset.mood : null) ?? "idle", holds: true });
     }).catch(() => { extras = null; });
     for (const type of ["pointerenter", "focus"]) btn.addEventListener(type, reach);
     btn.addEventListener("click", () => { if (!ready) reach().then(() => (ready ? face.handle.hit() : face.poke())); });
+    // A refresh in the middle of the game: he is still there. If he cannot load, the page simply shows.
+    if (face === bigFace && window.lazyHeld) reach().then(() => (ready ? face.handle.back(window.lazyHeld) : sessionStorage.removeItem("lazytype-held"))).catch(() => {}).then(() => document.documentElement.classList.remove("held"));
   }
 
   const press = (group, on) => group.forEach((b) => b.setAttribute("aria-pressed", b === on));
@@ -665,7 +669,7 @@ if (bigFace) {
 // The rest of the page comes alive once someone scrolls to it, so the first screen does not pay for it.
 if (!still) addEventListener("scroll", () => {
   const s = document.createElement("script");
-  s.src = "assets/scenes.js?v=2612231241";
+  s.src = "assets/scenes.js?v=2612231300";
   document.head.append(s);
 }, { once: true, passive: true });
 
@@ -673,7 +677,7 @@ if (!still) addEventListener("scroll", () => {
 {
   const later = () => {
     const s = document.createElement("script");
-    s.src = "assets/app.js?v=2612231241";
+    s.src = "assets/app.js?v=2612231300";
     document.head.append(s);
   };
   addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.lazyOffer = e; dispatchEvent(new Event("lazyoffer")); }); // the browser may ask before app.js is here

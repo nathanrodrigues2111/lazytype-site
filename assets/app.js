@@ -38,16 +38,14 @@
     try { if (localStorage.getItem("lazytype-installed")) return; localStorage.setItem("lazytype-installed", "1"); } catch { /* then he may say it again some day */ }
     if (window.LazyGame?.now) return window.LazyGame.now.say?.("I live here now.");
     const spot = make("div", "position:fixed;z-index:20;left:50%;margin-left:-32px;bottom:calc(24px + env(safe-area-inset-bottom));width:64px;height:64px");
-    const other = document.querySelector(".buddy"); // he is never on screen twice
-    if (other) other.style.visibility = "hidden";
     document.body.append(spot);
     try {
       if (!window.LazyBubble) await load("bubble");
       const face = LazyFace.mount(spot, { size: 64 }), bubble = LazyBubble.mount(document.body, { face });
       face.mood("happy");
       bubble.say("I live here now.", { tone: "happy", ms: 4200, side: "top" });
-      setTimeout(() => { bubble.destroy(); face.destroy(); spot.remove(); if (other) other.style.visibility = ""; }, 5200);
-    } catch { spot.remove(); if (other) other.style.visibility = ""; }
+      setTimeout(() => { bubble.destroy(); face.destroy(); spot.remove(); }, 5200);
+    } catch { spot.remove(); }
   });
 
   // iPhone and iPad have no such offer, so a short hint how to do it.
