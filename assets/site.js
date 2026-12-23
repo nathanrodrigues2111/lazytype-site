@@ -622,7 +622,7 @@ if (bigFace) {
   for (const [id, face] of [["hero-face", lineFace], ["big-face", bigFace]]) {
     const btn = $(id);
     let ready = false;
-    const reach = () => (extras ??= load("assets/bubble.js?v=2612230924").catch(() => {}).then(() => load("assets/game.js?v=2612230924"))).then(() => {
+    const reach = () => (extras ??= load("assets/bubble.js?v=2612230931").catch(() => {}).then(() => load("assets/game.js?v=2612230931"))).then(() => {
       if (ready) return;
       ready = true;
       face.handle = LazyGame.attach(face, { color: () => ink, button: btn, rest: () => (face === bigFace ? $("face-ctl").querySelector("[aria-pressed=true][data-mood]")?.dataset.mood : null) ?? "idle" });
@@ -665,6 +665,6 @@ if (bigFace) {
 // The rest of the page comes alive once someone scrolls to it, so the first screen does not pay for it.
 if (!still) addEventListener("scroll", () => {
   const s = document.createElement("script");
-  s.src = "assets/scenes.js?v=2612230924";
+  s.src = "assets/scenes.js?v=2612230931";
   document.head.append(s);
 }, { once: true, passive: true });
