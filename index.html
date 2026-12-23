@@ -207,8 +207,9 @@ figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-cont
   .go6 { --s: clamp(84px, (100svh - 50rem) * .5, 168px); } .facts li { padding: clamp(12px, (100svh - 48rem) / 9, 28px) 0; } .art .win { max-height: 520px; } .txt { font-size: 24px; padding: 28px 28px 72px; } .f-desktop .txt { padding-bottom: 128px; } .phone { width: 360px; max-height: 640px; font-size: 18px; } .who { font-size: 16px; } .kb i { width: 30px; height: 44px; font-size: 17px; } .kb .sp { width: 172px; } .kb .fn { width: 48px; } #learning .fit { justify-content: center; } .menu.still { left: 112px; bottom: 28px; }
 }
 @media (min-width: 1000px) {
-  .live { --h: min(99cqw / var(--w, 5.95), max(18svh, (100svh - 292px - 4rem) / 2.36)); }
-  #fix .fit { display: grid; grid-template: auto 1fr / 1fr auto; row-gap: 28px; align-content: center; } #fix .live { grid-column: 1 / -1; align-self: end; } #fix .low { grid-area: 2 / 1; justify-items: start; text-align: left; align-self: end; gap: 28px; } #fix .low .lead { max-width: 20rem; } #fix .dock { --s: min(220px, max(160px, 100svh - 192px - (100vw - 2 * var(--m)) * 2.32 / var(--w, 5.95))); /* what the headline leaves */ grid-area: 2 / 2; align-self: end; margin: 0 8px 8px 0; } #fix .cap { padding: 0 17px; }
+  #fix .fit { --air: clamp(28px, 5svh, 56px); } /* the crooked words hang into it */
+  .live { --h: min(99cqw / var(--w, 5.95), max(18svh, (100svh - 264px - var(--air) - 5.25rem) / 2.36)); }
+  #fix .fit { display: grid; grid-template: auto 1fr / 1fr auto; row-gap: var(--air); align-content: center; } #fix .live { grid-column: 1 / -1; align-self: end; } #fix .low { grid-area: 2 / 1; justify-items: start; text-align: left; align-self: end; gap: 28px; } #fix .low .lead { max-width: 20rem; } #fix .dock { --s: min(220px, max(160px, 100svh - 164px - var(--air) - (100vw - 2 * var(--m)) * 2.32 / var(--w, 5.95))); /* what the headline leaves */ grid-area: 2 / 2; align-self: end; margin: 0 8px 8px 0; } #fix .cap { padding: 0 17px; }
 }
 /* desktop */
 @media (min-width: 1000px) {
@@ -357,10 +358,10 @@ Sned it rihgt.</textarea>
 <button type="button" class="him js-only" id="him-btn" aria-label="Poke the mascot"><span></span><b class="count" id="him-count"></b></button>
 <nav class="dots" data-layer aria-label="Pages"><a href="#fix" aria-label="Fix it" aria-current="true"></a><a href="#try" aria-label="Try it"></a><a href="#learning" aria-label="It learns"></a><a href="#him" aria-label="Him"></a><a href="#platforms" aria-label="Everywhere"></a><a href="#get" aria-label="Get it"></a></nav>
 
-<script src="assets/face.js?v=2612231532" defer></script>
-<script src="assets/rules.js?v=2612231532" defer onerror="document.documentElement.classList.remove('js')"></script>
-<script src="assets/account.js?v=2612231532" defer></script>
-<script src="assets/pages.js?v=2612231532" defer></script>
-<script src="assets/site.js?v=2612231532" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/face.js?v=2612231621" defer></script>
+<script src="assets/rules.js?v=2612231621" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/account.js?v=2612231621" defer></script>
+<script src="assets/pages.js?v=2612231621" defer></script>
+<script src="assets/site.js?v=2612231621" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

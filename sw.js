@@ -5,7 +5,7 @@
 //   Scripts with ?v= and icons: from the cache, else the network. Anything that is not in FILES is left to the browser.
 // V and OFF are set by qa/site-version.sh. Kill switch: `qa/site-version.sh kill`, publish, and every visitor's worker deletes its
 // caches and removes itself on their next visit. `qa/site-version.sh` turns it back on.
-const V = "2612231532", OFF = false;
+const V = "2612231621", OFF = false;
 const NAME = `lazytype-${V}`, PAGE = new URL("./", self.location).href, LOST = new URL("404.html", self.location).href;
 const FILES = [PAGE, LOST, "manifest.webmanifest", "setup.html", "shortcuts.html", "privacy.html", "assets/sub.css", "assets/account.js", "assets/mark.svg", ...["face", "rules", "account", "pages", "site", "scenes", "app", "bubble", "game", "score", "taunts", "board"].map((f) => `assets/${f}.js?v=${V}`),
   "assets/favicon-32.png"].map((f) => new URL(f, self.location).href);
