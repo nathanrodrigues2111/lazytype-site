@@ -1,13 +1,14 @@
 // Offline copy of this page and its game. Small on purpose.
 // One cache per version, filled in one go: a page and the scripts it names always come from the same version.
 //   Page: network first; after 2.5 s without an answer, or offline, the stored page. The answer is never stored on its own.
+//   Style and script without ?v=: like the page.
 //   Scripts with ?v= and icons: from the cache, else the network. Anything that is not in FILES is left to the browser.
 // V and OFF are set by qa/site-version.sh. Kill switch: `qa/site-version.sh kill`, publish, and every visitor's worker deletes its
 // caches and removes itself on their next visit. `qa/site-version.sh` turns it back on.
-const V = "2612231351", OFF = false;
+const V = "2612231428", OFF = false;
 const NAME = `lazytype-${V}`, PAGE = new URL("./", self.location).href, LOST = new URL("404.html", self.location).href;
-const FILES = [PAGE, LOST, "manifest.webmanifest", ...["face", "rules", "site", "scenes", "app", "bubble", "game", "score", "taunts", "board"].map((f) => `assets/${f}.js?v=${V}`),
-  ...["favicon-32", "apple-touch-icon", "icon-192", "logo-512"].map((f) => `assets/${f}.png`)].map((f) => new URL(f, self.location).href);
+const FILES = [PAGE, LOST, "manifest.webmanifest", "setup.html", "shortcuts.html", "privacy.html", "assets/sub.css", "assets/account.js", "assets/mark.svg", ...["face", "rules", "account", "pages", "site", "scenes", "app", "bubble", "game", "score", "taunts", "board"].map((f) => `assets/${f}.js?v=${V}`),
+  "assets/favicon-32.png"].map((f) => new URL(f, self.location).href);
 const ours = async () => (await caches.keys()).filter((k) => k.startsWith("lazytype-")); // other sites live on this address too
 
 self.addEventListener("install", (e) => {
@@ -51,7 +52,7 @@ async function page(e, url) {
   const first = await Promise.race([net.catch(() => null), late]);
   if (first) return first;
   const home = url === PAGE || url === `${PAGE}index.html`;
-  return (await stored(home ? PAGE : LOST)) ?? net;
+  return (await stored(home ? PAGE : FILES.includes(url) ? url : LOST)) ?? net;
 }
 async function file(e, url) {
   const had = await stored(url);
@@ -64,5 +65,6 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (OFF || e.request.method !== "GET" || !u.href.startsWith(PAGE)) return;
   if (e.request.mode === "navigate") { e.respondWith(page(e, u.origin + u.pathname)); e.waitUntil(tidy().catch(() => {})); }
+  else if (FILES.includes(u.href) && /\.(css|js)$/.test(u.href)) e.respondWith(page(e, u.href)); // no ?v=: like a page, or a new page would get the old style once
   else if (FILES.includes(u.href) || u.pathname.endsWith(".js") && u.searchParams.has("v")) e.respondWith(file(e, u.href));
 });

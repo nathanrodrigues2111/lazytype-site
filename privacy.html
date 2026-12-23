@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy: LazyType</title>
+<meta name="description" content="Where your text goes with LazyType: to your own Cloudflare Worker and back. What is skipped, what is remembered and what it costs.">
+<link rel="canonical" href="https://nathanrodrigues2111.github.io/lazytype-site/privacy.html">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LazyType">
+<meta property="og:title" content="Privacy: LazyType">
+<meta property="og:description" content="Where your text goes with LazyType: to your own Cloudflare Worker and back. What is skipped, what is remembered and what it costs.">
+<meta property="og:url" content="https://nathanrodrigues2111.github.io/lazytype-site/privacy.html">
+<meta property="og:image" content="https://nathanrodrigues2111.github.io/lazytype-site/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/sub.css">
+</head>
+<body>
+<header><a class="brand" href="./"><img src="assets/mark.svg" alt="" width="28" height="28">LazyType</a><nav aria-label="Details"><a href="setup.html">Setup</a><a href="shortcuts.html">Shortcuts</a><a href="privacy.html" aria-current="page">Privacy</a></nav></header>
+<main>
+<h1>Your words stay yours.</h1>
+<p class="lead"><span class="own">Your text goes from your text box to a Cloudflare Worker on your own account, and back. Only your token opens it. Your text never goes to a LazyType server.</span><span class="acc">Your text goes to a Cloudflare Worker that checks it, and back. On the trial that Worker is ours. Connect your own Cloudflare and it is yours.</span></p>
+<section><h2>What is sent</h2><p>Sentences LazyType has not checked yet, the last 240 characters before the cursor for the next words, and your whole message for a tone check. You can turn off each of these in Settings. When you ask for a fix, a rewrite or a new text, the text in the box or the part you selected is sent.</p>
+<p>Fields marked for passwords, cards or codes are skipped. Card numbers and IBANs in your text are hidden before it is sent.</p>
+<p>When you talk to him, the last lines of your chat go to <span class="own">your Worker</span><span class="acc">that Worker</span> too, with the hour of the day. The text on the page goes with it only if you press Ask about my text.</p></section>
+<section><h2>Who reads it</h2><p><span class="own">The AI model on Cloudflare Workers AI, on your account. No OpenAI or Google key.</span><span class="acc">The AI model on Cloudflare Workers AI. On the trial it runs on our account, and your text is never stored or logged there. With your own Cloudflare it runs on yours, and your text passes through our server only if you turn on the detour.</span></p></section>
+<section><h2>What it remembers</h2><p>Single words and short word sequences. Your messages are not stored. Words with digits, addresses and links are skipped.</p>
+<p>A checked sentence is remembered on your device under a hash, with the corrected words. The last 20 lines of your chat with him are kept only on your device. A text he wrote for you stays in the browser&#8217;s memory until you close the browser.</p></section>
+<section><h2>Where it is kept</h2><p><span class="own">What it learns is kept on your device and on your own Worker, or on this device only. You can also turn learning off. Forget everything clears both places, and your chat with him.</span><span class="acc">What it learns is kept on your device and shared with your other devices, or on this device only. You can also turn learning off. Forget everything clears all of it, and your chat with him.</span></p></section>
+<section class="acc"><h2>Your account</h2><p>We keep your name, your email, your devices, how much AI you used and the words LazyType learned. If you connect your own Cloudflare, those words move to your Worker, and we keep its address and its key, encrypted. You can download your data or delete your account.</p></section>
+<section><h2>What it costs</h2><p>Nothing<span class="own">, within Cloudflare&#8217;s free plan of 10,000 neurons a day. A check costs about 3</span><span class="acc">. The trial has a small daily limit. Your own Cloudflare has a free plan of 10,000 neurons a day, and a check costs about 3</span>. At the limit LazyType tells you and leaves your text as it was.</p></section>
+<section><h2>This website</h2><p>No tracking. What you type in the demo never leaves the page.</p><p>The game has a leaderboard. If you put your result on it, it keeps three letters, your result, the day and a random number made on your device, scrambled. No name, no address.</p></section>
+</main>
+<footer><p>A free, personal writing helper. This page has no tracking.</p><a href="./">Back to the start</a></footer>
+<script src="assets/account.js" defer></script>
+</body>
+</html>

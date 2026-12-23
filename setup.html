@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Setup: LazyType</title>
+<meta name="description" content="Set up LazyType with your own free Cloudflare account: Chrome, Edge, Brave, Linux, Windows, macOS, Android and Firefox.">
+<link rel="canonical" href="https://nathanrodrigues2111.github.io/lazytype-site/setup.html">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LazyType">
+<meta property="og:title" content="Setup: LazyType">
+<meta property="og:description" content="Set up LazyType with your own free Cloudflare account: Chrome, Edge, Brave, Linux, Windows, macOS, Android and Firefox.">
+<meta property="og:url" content="https://nathanrodrigues2111.github.io/lazytype-site/setup.html">
+<meta property="og:image" content="https://nathanrodrigues2111.github.io/lazytype-site/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/sub.css">
+</head>
+<body>
+<header><a class="brand" href="./"><img src="assets/mark.svg" alt="" width="28" height="28">LazyType</a><nav aria-label="Details"><a href="setup.html" aria-current="page">Setup</a><a href="shortcuts.html">Shortcuts</a><a href="privacy.html">Privacy</a></nav></header>
+<main>
+<h1>Set it up once.</h1>
+<p class="lead"><b>There is no public download yet.</b> The code and the builds are in a private repository. <span class="own">If you have access, setup takes about ten minutes with a free Cloudflare account and Node.js.</span><span class="acc">If you have access, log in for a small trial, or use the steps below to run it on your own free Cloudflare account.</span></p>
+<section><h2>1. Deploy your Worker</h2>
+<p>Put your own <code>account_id</code> in <code>worker/wrangler.toml</code>. Then create the storage for the words it learns:</p>
+<pre><code><span>cd worker</span><span>npx wrangler@4.177.0 kv namespace create lazytype-profile</span></code></pre>
+<p>This prints an id. Put it in <code>wrangler.toml</code>, in place of the one that is there. If Wrangler offers to add it for you, say no. Then deploy:</p>
+<pre><code><span>npx wrangler@4.177.0 deploy</span><span>npx wrangler@4.177.0 secret put LG_TOKEN</span></code></pre>
+<p>The first command prints your Worker address. The second asks for a token: paste any long random string, and keep it for step 3.</p>
+<p>Do not want the storage? Leave out the command that creates it and delete the <code>[[kv_namespaces]]</code> lines. Everything else works, and learning stays on each device.</p></section>
+<section><h2>2. Load the extension</h2>
+<p>Open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked and pick the <code>chrome</code> folder.</p></section>
+<section><h2>3. Connect the two</h2>
+<p>Click the LazyType icon in the toolbar. Under Connection, open Set up by hand, paste your Worker address and token, and press Save. Now type in any text box.</p>
+<p>You can also skip step 1 and use Connect with a Cloudflare token in the same place. It sets up the Worker for you. This is new and not yet tried on a live account.</p></section>
+<h2 class="part" id="platforms">Where it runs today</h2>
+<details open><summary>Chrome, Edge, Brave <span class="st ok">Ready</span></summary>
+<p>Live underlines, cards, menu, next words and Google Docs. The three steps above are all you need.</p></details>
+<details><summary>Linux <span class="st ok">Ready on X11</span></summary>
+<p>A hotkey menu in desktop apps, but not in browsers, terminals, code editors or password managers. In the browser, use the extension. Deploy the Worker, then:</p>
+<pre><code><span>cargo build <i>--locked</i> <i>--release -p lazytype</i></span><span>./target/release/<wbr>lazytype <i>--install-autostart</i></span><span>./target/release/<wbr>lazytype --settings</span></code></pre>
+<p>The settings ask for your Worker address and token the first time. Nothing is sent before both are there. LazyType starts the next time you log in.</p>
+<p>On Wayland, bind <code>lazytype --once</code> to a shortcut. It puts the fixed text on the clipboard. There is also an input engine that works as you type, which <code>./install.sh</code> adds.</p></details>
+<details><summary>Windows, macOS <span class="st">Beta, not yet tested on real machines</span></summary>
+<p>The same hotkey menu as on Linux, from the releases or built with the same <code>cargo</code> command. On macOS the app needs Accessibility access.</p></details>
+<details><summary>Android <span class="st">Beta, not yet tested on real phones</span></summary>
+<p>Pick one. <b>Lite</b> adds Fix with LazyType to the text selection menu and needs only the internet. <b>Keyboard</b> is a full keyboard with a Fix key, based on HeliBoard. <b>Bubble</b> puts the mascot next to any text box and needs Accessibility access. Play Protect can block it when it is installed from a browser.</p></details>
+<details><summary>Firefox <span class="st">Beta, features not yet tested</span></summary>
+<p>Run <code>./build-firefox.sh</code>. In <code>about:debugging</code>, choose Load Temporary Add-on and pick <code>firefox/manifest.json</code>. Firefox removes it when you close the browser.</p></details>
+</main>
+<footer><p>A free, personal writing helper. This page has no tracking.</p><a href="./">Back to the start</a></footer>
+<script src="assets/account.js" defer></script>
+</body>
+</html>

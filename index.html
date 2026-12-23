@@ -16,7 +16,7 @@
 <meta property="og:image" content="https://nathanrodrigues2111.github.io/lazytype-site/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="LazyType. Write it lazy. Send it right. A text box with a correction card open.">
+<meta property="og:image:alt" content="LazyType. Write it lazy. Send it right. The headline hangs crooked with its typos marked, and the mascot worries about it.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -25,7 +25,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LazyType">
 <script>
-document.documentElement.classList.add("js");
+document.documentElement.classList.add("js"); if (/Android/.test(navigator.userAgent)) document.documentElement.classList.add("android"); // its font is narrower, so the headline can be larger
 // Refreshed while the mascot had them: keep the page dark until he is back, five seconds at most. A new tab or a new visit is always the plain page.
 try {
   const app = matchMedia("(display-mode: standalone)").matches, held = JSON.parse((app ? localStorage : sessionStorage).getItem("lazytype-held"));
@@ -38,627 +38,326 @@ try {
 </script>
 <style>
 :root {
-  --bg: #000; --tile: #0b0b0c; --raise: #161618; --line: #ffffff17; --line-2: #ffffff26;
-  --fg: #f5f5f7; --dim: #a1a1a8; --blue: #006fee; --blue-hi: #4da3ff; --red: #ff453a; --green: #34c759;
+  --fg: #f5f5f7; --dim: #a1a1a8; --line: #ffffff1f; --line-2: #ffffff26; --up: #101012; --up2: #232327; --blue: #006fee; --blue-hi: #4da3ff; --red: #ff453a; --green: #34c759;
   /* the product's own accent, changed by the swatches; the site's stays --blue */
   --lt: #006fee; --lt-on: #fff;
-  --ease: cubic-bezier(.22, 1, .36, 1);
-  --gap: 24px; --pad: 36px;
+  --t2: min(2.125rem, 10.4vw); --t3: 1.1875rem; --t4: 1rem; --t5: .8125rem; /* and the headline */
+  --r: 12px; --R: 20px; --m: 24px; --ease: cubic-bezier(.22, 1, .36, 1);
+  --top: env(safe-area-inset-top); --low: env(safe-area-inset-bottom); --left: calc(var(--m) + env(safe-area-inset-left)); --right: calc(var(--m) + env(safe-area-inset-right));
   --font: -apple-system, "Segoe UI Variable Display", Inter, system-ui, "Segoe UI", Roboto, sans-serif;
   color-scheme: dark;
 }
 *, ::before, ::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0; background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; overflow-wrap: break-word;
-  font: 400 1.0625rem/1.55 var(--font); font-optical-sizing: auto;
-}
-h1, h2, h3, p, dl, dd, ol, figure, fieldset { margin: 0; padding: 0; border: 0; }
-ol { list-style: none; }
-h1, h2 { font-weight: 600; text-wrap: balance; }
-h2 { font-size: clamp(36px, 5vw, 68px); line-height: 1.03; letter-spacing: -.042em; }
-h3 { font-size: 1.25rem; line-height: 1.3; font-weight: 600; letter-spacing: -.015em; }
-p { text-wrap: pretty; }
-img, svg { display: block; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html { overflow-x: clip; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; background: #000; }
+body { margin: 0; position: relative; overflow-x: clip; background: #000; color: var(--fg); font: 400 var(--t4)/1.5 var(--font); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
+h1, h2, p, ul, figure, fieldset { margin: 0; padding: 0; border: 0; min-width: 0; } ul { list-style: none; }
+h2 { font-size: var(--t2); line-height: 1.08; letter-spacing: -.035em; font-weight: 600; }
+b { font-weight: 600; } p { text-wrap: pretty; } svg { display: block; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; } button, a, label { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 3px; border-radius: 8px; }
 .held body { visibility: hidden; } .held dialog.lg { visibility: visible; }
-[hidden], html:not(.js) .js-only { display: none !important; }
-code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .86em; }
-:not(pre) > code { color: var(--fg); }
-kbd {
-  display: inline-block; font: 500 .75rem/1 var(--font); color: #c7c7cc; background: #ffffff14; border-radius: 6px;
-  padding: 5px 7px; min-width: 24px; text-align: center;
-}
-.wrap { width: min(1200px, 100% - 64px - env(safe-area-inset-left) - env(safe-area-inset-right)); margin-inline: auto; }
-.skip { position: fixed; left: 16px; top: -80px; z-index: 20; background: var(--blue); color: #fff; padding: 10px 16px; border-radius: 10px; }
-.skip:focus { top: 14px; }
+[hidden], html:not(.js) .js-only, html:not(.accounts) .acc, .accounts .own { display: none !important; } /* .acc: words that are true once people can log in */
+kbd { display: inline-block; font: 500 .75rem/1 var(--font); color: #c7c7cc; background: #ffffff17; border-radius: 6px; padding: 5px 7px; min-width: 24px; text-align: center; }
+.skip { position: fixed; left: 16px; top: -80px; z-index: 20; background: var(--blue); color: #fff; padding: 10px 16px; border-radius: var(--r); } .skip:focus { top: 14px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.first { padding-top: 120px; }
-.fine { font-size: .875rem; line-height: 1.5; color: var(--dim); }
+.lead { font-size: var(--t3); line-height: 1.4; letter-spacing: -.01em; color: var(--dim); text-wrap: balance; } .small { font-size: var(--t5); line-height: 1.45; color: var(--dim); } .dim { color: var(--dim); }
 
-/* nav */
-.nav { position: sticky; top: 0; z-index: 10; padding-top: env(safe-area-inset-top); background: #000000c7; -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
-.nav .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; min-height: 64px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; font-weight: 600; letter-spacing: -.015em; }
-.nav nav { display: flex; gap: 28px; }
-.nav nav a { color: var(--dim); text-decoration: none; font-size: .9375rem; padding: 10px 0; transition: color .2s; }
-.nav nav a:hover { color: var(--fg); }
+/* A page is as high as the window without the address bar, so the next one never peeks in when the bar slides away.
+   What is on it fits the window with the bar. */
+.page { min-height: 100vh; min-height: 100lvh; scroll-snap-align: start; scroll-snap-stop: always; }
+.fit { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; padding: calc(64px + var(--top)) var(--right) calc(52px + var(--low)) var(--left); }
+.js:not(.up) .page:nth-of-type(n+3) { content-visibility: auto; contain-intrinsic-size: auto 100lvh; } /* laid out once the first page is up; not later, it would put him in front of the words */
+.snap { scroll-snap-type: y mandatory; } .snap.glide { scroll-snap-type: none; }
+@media (pointer: coarse) { .snap:has(textarea:focus) { scroll-snap-type: none; } } /* the keyboard is open */
+.nav { position: absolute; z-index: 10; inset: 0 0 auto; padding: var(--top) var(--right) 0 var(--left); display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.nav a { pointer-events: auto; } .snap .nav { position: fixed; background: linear-gradient(#000 70%, #0000); }
+.brand { min-height: 56px; display: inline-flex; align-items: center; gap: 10px; color: inherit; font-weight: 600; letter-spacing: -.015em; text-decoration: none; }
+.links { display: none; }
+.login { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: flex-end; font-size: .9375rem; font-weight: 500; color: var(--fg); text-decoration: none; white-space: nowrap; } .login:hover { text-decoration: underline; text-underline-offset: 5px; } .login:active { opacity: .6; }
+.dots { position: fixed; z-index: 10; inset: auto 0 0; padding-bottom: var(--low); justify-content: center; background: linear-gradient(#0000, #000 45%); pointer-events: none; display: none; } .dots a { pointer-events: auto; } .snap .dots { display: flex; }
+.dots a { width: 44px; height: 44px; display: grid; place-items: center; }
+.dots a::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: #6e6e75; transition: width .35s var(--ease), height .35s var(--ease), background .2s; } .dots a:hover::before { background: #c7c7cc; } .dots [aria-current]::before { width: 20px; background: var(--fg); }
 
-/* the first screen: one huge live line. Wrong words hang from one corner until they are fixed */
-.hero { min-height: min(100svh - 64px, 1040px); display: grid; grid-template-rows: 1fr minmax(220px, auto); gap: 32px; padding: 28px 0 56px; } /* the second row keeps its place while the HTML is still arriving */
-.live { container-type: inline-size; position: relative; align-self: center; min-width: 0; }
-.line, .live textarea { font: 600 calc(min(15.6cqw, 26svh) * var(--k, 1))/1.12 var(--font); letter-spacing: -.045em; font-kerning: none; font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: normal; }
-.live-in { display: grid; min-height: 2.24em; font-size: min(15.6cqw, 26svh); }
+/* him: one element for the whole site. A .dock keeps his place on each page and shows a still picture until he is there */
+.dock { width: var(--s); height: var(--s); display: block; flex: none; } .dock > svg { width: 100%; height: 100%; overflow: visible; } .has-him .dock > svg { visibility: hidden; }
+.him { position: absolute; z-index: 5; left: 0; top: 0; transform-origin: 0 0; border-radius: 27%; } .him:not(.near) { visibility: hidden; } .him.shy, .him.shy * { pointer-events: none !important; } .him > span { display: block; width: 100%; height: 100%; }
+.him:focus-visible { border-radius: 30%; corner-shape: squircle; outline-offset: 7px; }
+
+h2, #fix .low, .dev, .seg, .hint, .wear, .kb, .comp p, figcaption, .facts { position: relative; z-index: 6; } /* what he passes on his way stays in front of him */
+
+/* his badge is part of him, so nothing can come between them */
+.him > .count { right: -6px; top: -6px; opacity: 0; transition: opacity .15s; } .him.counts > .count { opacity: 1; } .has-him .lt-btn > .count { visibility: hidden; }
+
+/* keys */
+.keys { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 1.125rem; border-radius: 14px; padding-bottom: 6px; }
+.cap { display: grid; place-items: center; height: 54px; min-width: 54px; padding: 0 17px; border-radius: 13px; background: #232327; box-shadow: inset 0 1px 0 #ffffff2e, 0 6px 0 #111113, 0 6px 0 1px #ffffff1f; font-weight: 600; font-size: 1.125rem; color: #fff; text-decoration: none; white-space: nowrap; transition: transform .09s, box-shadow .09s, filter .2s; }
+.cap.go { color: #fff; background: var(--blue); box-shadow: inset 0 1px 0 #ffffff59, 0 6px 0 #00469a; }
+.do { margin-left: 8px; }
+.keys:hover .cap, a.cap:hover, button.cap:hover { filter: brightness(1.1); }
+.keys:active .cap, .cap.down, a.cap:active, button.cap:active { transform: translateY(5px); box-shadow: inset 0 1px 0 #ffffff2e, 0 1px 0 #111113; }
+
+/* 1: one huge live line. Wrong words hang from one corner until they are fixed */
+.live { container-type: inline-size; position: relative; --h: min(16.6cqw, 16svh); } .android .live { --h: min(18.1cqw, 16svh); }
+.line, .live textarea { font: 600 calc(var(--h) * var(--k, 1))/1.16 var(--font); letter-spacing: -.045em; font-kerning: none; font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: normal; }
+.live-in { display: grid; min-height: 2.32em; font-size: var(--h); }
 .line, .live textarea, .live h1 { grid-area: 1 / 1; margin: 0; }
-.live h1 { font-size: min(15.6cqw, 26svh); line-height: 1.12; letter-spacing: -.045em; }
+.live h1 { font-size: var(--h); line-height: 1.16; font-weight: 600; letter-spacing: -.045em; }
 .js .live h1 { position: absolute; clip-path: inset(50%); font-size: 1rem; }
-.line { pointer-events: none; user-select: none; }
+.line { pointer-events: none; user-select: none; } html:not(.set) .line { white-space: pre; }
 .live textarea { touch-action: pan-y; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: transparent; caret-color: var(--blue-hi); resize: none; overflow: hidden; outline: none; }
 .live textarea::selection { background: #006fee80; }
-.live::after { content: ""; position: absolute; left: 0; right: 0; bottom: -18px; height: 1px; background: var(--blue-hi); opacity: 0; transition: opacity .2s; }
-.live:has(textarea:focus-visible)::after { opacity: .8; }
-.t { white-space: nowrap; }
-.w, .c { display: inline-block; position: relative; }
+.live::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 1px; background: var(--blue-hi); opacity: 0; transition: opacity .2s; } .live:has(textarea:focus-visible)::after { opacity: .8; }
+.t { white-space: nowrap; } .w, .c { display: inline-block; position: relative; }
 .w { transform-origin: 3% 34%; } .w.r { transform-origin: 97% 34%; }
-.w::after { content: ""; position: absolute; left: .02em; right: .06em; bottom: .045em; height: .05em; background: radial-gradient(circle closest-side, var(--red) 88%, transparent) 0 / .092em .05em round; }
-.w.g::after { --red: #4da3ff; }
+.w::after { content: ""; position: absolute; left: .02em; right: .06em; bottom: .045em; height: .055em; background: radial-gradient(circle closest-side, var(--red) 88%, transparent) 0 / .1em .055em round; } .w.g::after { --red: #4da3ff; }
 .fall { position: absolute; left: 0; top: 0; pointer-events: none; }
-.hero-low { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 24px 48px; }
-.hero-low p { color: var(--dim); max-width: 34em; font-size: 1.1875rem; line-height: 1.5; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: 26px; }
-.keys-btn { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 1.125rem; border-radius: 14px; height: 60px; }
-.cap { display: grid; place-items: center; height: 54px; min-width: 54px; padding: 0 17px; border-radius: 13px; background: #232327; box-shadow: inset 0 1px 0 #ffffff2e, 0 6px 0 #111113, 0 6px 0 1px #ffffff1f; transition: transform .09s, box-shadow .09s; }
-.cap.go { color: #fff; background: var(--blue); box-shadow: inset 0 1px 0 #ffffff59, 0 6px 0 #00469a; }
-.do { margin-left: 9px; }
-.keys-btn:active .cap, .cap.down { transform: translateY(5px); box-shadow: inset 0 1px 0 #ffffff2e, 0 1px 0 #111113; }
-
-.link { color: var(--fg); font-weight: 500; font-size: 1rem; text-decoration: underline; text-decoration-color: #ffffff4d; text-underline-offset: 5px; padding: 10px 0; }
-.link:hover { text-decoration-color: currentColor; }
-
-/* demo: a mail window with the product on top */
-.stage { position: relative; }
-.win { background: #101012; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line-2), 0 40px 80px -20px #000; overflow: hidden; }
-.win-bar { position: relative; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; background: #19191c; }
-.win-bar i { width: 12px; height: 12px; border-radius: 50%; background: #3f3f44; }
-.win-bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: .8125rem; font-weight: 500; color: var(--dim); }
-.mail { font-size: .9375rem; padding: 0 32px; }
-.mail div { display: flex; align-items: center; gap: 12px; height: 50px; border-bottom: 1px solid var(--line); }
-.mail dt { color: #8e8e95; width: 60px; }
-.to { font-weight: 500; background: #ffffff14; padding: 5px 11px; border-radius: 8px; }
-.field { display: grid; padding: 28px 32px 12px; min-height: 212px; font-size: 1.5rem; line-height: 1.6; letter-spacing: -.012em; }
-.mirror, .field textarea { grid-area: 1 / 1; font: inherit; letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: break-word; padding: 0; margin: 0; border: 0; min-width: 0; }
-.js .mirror { pointer-events: none; user-select: none; }
-.field textarea { width: 100%; height: 100%; resize: none; overflow: hidden; background: none; color: transparent; caret-color: var(--lt); outline: none; border-radius: 0; }
-.field textarea::selection { background: color-mix(in srgb, var(--lt) 45%, transparent); color: transparent; }
-.win:has(textarea:focus-visible) { box-shadow: inset 0 0 0 1px var(--lt), 0 40px 80px -20px #000; }
-.u { text-decoration: underline dotted 2.5px; text-underline-offset: 5px; text-decoration-skip-ink: none; border-radius: 4px; transition: background .15s; }
-.u.s { text-decoration-color: var(--red); background: #ff3b3024; }
-.u.g { text-decoration-color: #2b8cff; background: #006fee2e; }
-.u.s.on { background: #ff3b3057; } .u.g.on { background: #006fee6b; }
-.u.new { position: relative; text-decoration-color: transparent; }
-.u.new::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.1em; height: 2.5px; background: radial-gradient(circle closest-side, var(--red) 88%, transparent) 0 / 5px 2.5px round; transform-origin: 0; animation: draw .32s var(--ease); }
-.u.g.new::after { --red: #2b8cff; }
-@keyframes draw { from { transform: scaleX(0); } }
-.u.bare { background: none; text-decoration-color: transparent; }
-.bare::after { content: none !important; }
-.fixed { border-radius: 4px; animation: fixed 1.4s ease-out; }
-@keyframes fixed { from { background: #34c75966; } }
-.ghost { color: #85858c; }
-.win-foot { display: flex; align-items: center; gap: 22px; padding: 14px 20px 20px 32px; }
-.fake-send { font-size: .9375rem; font-weight: 600; background: #2c2c30; color: #e4e4e8; border-radius: 10px; padding: 8px 18px; }
-.fake-tools { display: flex; gap: 18px; }
-.fake-tools svg { width: 20px; fill: none; stroke: #77777e; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.lt-btn { position: relative; margin-left: auto; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; }
-.count { position: absolute; right: 0; top: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d92d22; color: #fff; font: 700 .75rem/18px var(--font); text-align: center; box-shadow: 0 0 0 2px #101012; }
-.face { display: grid; place-items: center; }
+#fix .dock { --s: clamp(88px, min(54vw, 27svh), 260px); margin: auto; } #fix .low { display: grid; justify-items: start; gap: 18px; padding-bottom: 8px; } #fix .cap { padding: 0 22px; } .js #fix .dock { translate: 0 6px; }
 
 /* product surfaces */
+.win { position: relative; background: var(--up); border-radius: var(--R); box-shadow: inset 0 0 0 1px var(--line-2); display: flex; flex-direction: column; }
+.bar { position: relative; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; background: #19191c; border-radius: var(--R) var(--R) 0 0; font-size: .8125rem; color: var(--dim); box-shadow: inset 0 0 0 1px var(--line-2); } .bar i { width: 11px; height: 11px; border-radius: 50%; background: #3f3f44; } .bar span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 500; } .bar em { flex: 1; margin-left: 12px; padding: 4px 12px; background: #0c0c0e; border-radius: 8px; font-style: normal; }
+.to { display: flex; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: .9375rem; } .to span { color: var(--dim); }
+.u { text-decoration: underline dotted 2.5px; text-underline-offset: 5px; text-decoration-skip-ink: none; border-radius: 4px; transition: background .15s; }
+.u.s { text-decoration-color: var(--red); background: #ff3b3024; } .u.g { text-decoration-color: #2b8cff; background: #006fee2e; } .u.s.on { background: #ff3b3057; } .u.g.on { background: #006fee6b; }
+.u.new { position: relative; text-decoration-color: transparent; }
+.u.new::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.1em; height: 2.5px; background: radial-gradient(circle closest-side, var(--red) 88%, transparent) 0 / 5px 2.5px round; transform-origin: 0; animation: draw .32s var(--ease); } .u.g.new::after { --red: #2b8cff; }
+@keyframes draw { from { transform: scaleX(0); } }
+.fixed { border-radius: 4px; animation: fixed 1.4s ease-out; } @keyframes fixed { from { background: #34c75966; } }
+.ghost { color: #85858c; }
+.lt-btn { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; } .lt-btn .dock { --s: 40px; } .lt-btn:active { scale: .94; }
+.count { position: absolute; z-index: 6; right: -2px; top: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d92d22; color: #fff; font: 700 12px/18px var(--font); text-align: center; box-shadow: 0 0 0 2px var(--up); }
 .pop { background: #000; border-radius: 14px; box-shadow: inset 0 0 0 1px #ffffff2b, 0 18px 50px #000c; font-size: .875rem; line-height: 1.4; }
-.stage > .pop { position: absolute; z-index: 3; animation: pop .22s var(--ease); }
-@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(-5px); } }
-.card { width: min(320px, 100% - 24px); padding: 15px 16px 10px; }
-.card .cat { display: flex; align-items: center; gap: 7px; font-size: .75rem; font-weight: 600; color: var(--dim); }
-.card .cat::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2b8cff; }
-.card .cat.s::before { background: var(--red); }
-.card .swap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 8px; font-size: .9375rem; color: var(--dim); }
-.chip { background: var(--lt); color: var(--lt-on); font-weight: 600; border-radius: 99px; padding: 5px 14px; transition: filter .2s, transform .15s; }
-.chip:hover { filter: brightness(1.12); } .chip:active { transform: scale(.96); }
-.card .why { font-size: .8125rem; color: var(--dim); }
-.card .end { display: flex; justify-content: flex-end; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--line-2); }
-.card .end button { font-size: .8125rem; color: var(--dim); padding: 6px 10px; border-radius: 8px; }
-.card .end button:hover { background: var(--raise); color: var(--fg); }
-.stage .pop :focus-visible { outline-color: var(--lt); }
-.menu { padding: 6px; width: 250px; }
-.stage > .menu { right: 16px; bottom: 72px; transform-origin: 90% 100%; }
-.menu button, .menu .mi { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 6px 10px; border-radius: 9px; text-align: left; }
-.menu kbd { margin-left: auto; font-size: .7188rem; font-weight: 400; color: var(--dim); padding: 4px 6px; }
-.menu button:hover, .menu button:focus, .menu .hot { background: #1c1c1f; }
-.stage .menu button:focus-visible { outline-offset: -2px; border-radius: 9px; }
-.menu svg { width: 14px; height: 14px; fill: none; stroke: var(--dim); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.menu svg.ok { stroke: var(--green); } .menu svg.ai { fill: var(--lt); stroke: none; }
-.menu hr { border: 0; height: 1px; background: var(--line-2); margin: 6px 4px; }
-.menu p { font-size: .75rem; font-weight: 600; color: var(--dim); padding: 3px 10px; }
-.menu i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #8e8e93; transition: box-shadow .2s; }
-.menu [aria-checked="true"] i { box-shadow: inset 0 0 0 4.5px var(--lt); }
-.toast { position: absolute; left: 50%; bottom: 24px; z-index: 4; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 12px; background: #2a2a2e; font-size: .875rem; transform: translate(-50%, 8px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .3s var(--ease), visibility .2s; }
-.toast.in { opacity: 1; transform: translate(-50%, 0); visibility: visible; }
-.toast button { color: #8cc4ff; font-weight: 600; padding: 4px; }
+.chip { background: var(--lt); color: var(--lt-on); font-weight: 600; border-radius: 99px; padding: 5px 14px; white-space: nowrap; transition: filter .2s, transform .15s; } button.chip:hover { filter: brightness(1.12); } button.chip:active { transform: scale(.96); }
+.swap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--dim); }
+.menu { padding: 6px; width: 236px; } .menu button, .mi { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 10px; border-radius: 9px; text-align: left; } .menu kbd { margin-left: auto; font-weight: 400; color: var(--dim); }
+.menu button:hover, .menu button:focus, .hot { background: #1c1c1f; } .menu button:focus-visible { outline-offset: -2px; border-radius: 9px; outline-color: var(--lt); }
+.menu svg { flex: none; width: 14px; height: 14px; fill: none; stroke: var(--dim); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .menu svg.ok { stroke: var(--green); } .menu svg.ai { fill: var(--lt); stroke: none; }
+.menu hr { border: 0; height: 1px; background: var(--line-2); margin: 6px 4px; } .menu > p { font-size: .75rem; font-weight: 600; color: var(--dim); padding: 3px 10px; }
+.menu i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #8e8e93; transition: box-shadow .2s; } .menu [aria-checked="true"] i { box-shadow: inset 0 0 0 4.5px var(--lt); }
 
-.dock { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 20px; font-size: .875rem; font-weight: 500; }
-.dock > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.dock span { color: var(--dim); font-weight: 400; margin-right: 6px; }
-.dock button, .chips button { height: 38px; padding: 0 14px; border-radius: 10px; background: var(--raise); display: inline-flex; align-items: center; gap: 10px; transition: background .2s, color .2s, transform .35s cubic-bezier(.3, 1.8, .5, 1); }
-.dock button:active, .chips button:active, .lt-btn:active { transform: scale(.94); transition-duration: .06s; }
-.dock button:hover, .chips button:hover { background: #242428; }
-.dock kbd { margin-right: -5px; font-size: .7188rem; }
-.note { font-size: .875rem; color: var(--dim); margin-top: 20px; max-width: 76ch; }
+/* 2 */
+.stage { position: relative; flex: 1; display: flex; margin: 16px 0; } .stage > .win { flex: 1; min-width: 0; } .win:has(textarea:focus-visible) { box-shadow: inset 0 0 0 1px var(--lt); }
+.field { flex: 1; display: grid; padding: 16px 20px 62px; font-size: 1.125rem; line-height: 1.58; letter-spacing: -.012em; }
+.mirror, .field textarea { grid-area: 1 / 1; font: inherit; letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: break-word; padding: 0; margin: 0; border: 0; min-width: 0; } .js .mirror { pointer-events: none; user-select: none; }
+.field textarea { width: 100%; height: 100%; resize: none; overflow: hidden; background: none; color: transparent; caret-color: var(--lt); outline: none; border-radius: 0; } .field textarea::selection { background: color-mix(in srgb, var(--lt) 45%, transparent); color: transparent; }
+.stage .lt-btn { position: absolute; right: 12px; bottom: 12px; }
+.stage > .pop { position: absolute; z-index: 7; animation: pop .22s var(--ease); } @keyframes pop { from { opacity: 0; transform: scale(.96) translateY(-5px); } }
+.card { width: min(300px, 100% - 24px); padding: 14px 16px 8px; } .cat { display: flex; align-items: center; gap: 7px; font-size: .75rem; font-weight: 600; color: var(--dim); } .cat::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2b8cff; } .cat.s::before { background: var(--red); }
+.card .swap { margin: 10px 0 8px; font-size: 1rem; } .card .why { font-size: .8125rem; color: var(--dim); } .card .end { display: flex; justify-content: flex-end; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line-2); } .card .end button { font-size: .8125rem; color: var(--dim); padding: 6px 10px; border-radius: 8px; } .card .end button:hover { background: #161618; color: var(--fg); }
+.stage > .menu { right: 12px; bottom: 66px; transform-origin: 90% 100%; max-height: calc(100svh - 128px); overflow-y: auto; }
+.toast { position: absolute; left: 12px; bottom: 12px; z-index: 6; display: flex; align-items: center; gap: 10px; white-space: nowrap; max-width: calc(100% - 76px); min-height: 48px; padding: 6px 14px; border-radius: var(--r); background: #2a2a2e; font-size: .875rem; transform: translateY(8px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .3s var(--ease), visibility .2s; } .toast.in { opacity: 1; transform: none; visibility: visible; } .toast button { color: #8cc4ff; font-weight: 600; padding: 4px; }
+.acts { display: flex; gap: 12px; } .acts .keys { flex: 1; padding-right: 0; } .acts .cap { flex: 1; padding: 0 8px; }
 
-/* sections */
-.sec { padding-top: 176px; }
-.head { display: grid; grid-template-columns: repeat(12, 1fr); gap: 20px var(--gap); align-items: end; margin-bottom: 56px; }
-.head h2 { grid-column: 1 / 8; }
-.head p { grid-column: 8 / -1; color: var(--dim); padding-bottom: 6px; }
-.head strong { color: var(--fg); font-weight: 600; }
-.grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--gap); }
-.seven { grid-column: span 7; } .five { grid-column: span 5; }
-.tile { background: var(--tile); border-radius: 24px; box-shadow: inset 0 0 0 1px var(--line); padding: var(--pad); min-width: 0; }
+/* 3 */
+.trip { flex: 1; display: flex; flex-direction: column; margin: 16px 0; } .dev { background: var(--up); border-radius: var(--R); box-shadow: inset 0 0 0 1px var(--line-2); padding: 14px 18px; display: grid; gap: 8px; align-content: start; } .dev .say { font-size: var(--t3); letter-spacing: -.012em; }
+.carry { position: relative; flex: 1; min-height: 64px; display: flex; align-items: center; gap: 14px; padding-left: 24px; } .carry::before { content: ""; position: absolute; left: 51px; top: 0; bottom: 0; width: 2px; background: linear-gradient(var(--lt) 50%, transparent 0) 0 / 2px 10px; } .carry .dock { --s: 56px; background: #000; position: relative; border-radius: 27%; }
+.v-local, .v-off { display: none; } #learning:has(#learn-local:checked) :is(.v-both:not(.v-local), .v-off), #learning:has(#learn-off:checked) :is(.v-both, .v-local) { display: none; } #learning:has(#learn-local:checked) .v-local, #learning:has(#learn-off:checked) .v-off, .v-both.v-local { display: inline; }
+.carry::before, .carry .chip, #known { transition: opacity .3s, background .3s, text-decoration-color .3s; } #learning:has(#learn-off:checked) :is(.carry::before, .carry .chip) { opacity: 0; } #learning:has(#learn-off:checked) .carry::before { opacity: .15; } #learning:has(#learn-off:checked) #known { background: none; text-decoration-color: transparent; }
+#known.new { text-decoration-color: transparent; }
+.seg { position: relative; display: flex; background: #1b1b1e; border-radius: var(--r); padding: 4px; } .seg label { flex: 1 1 auto; position: relative; cursor: pointer; } .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.seg label span { display: grid; place-items: center; min-height: 44px; padding: 0 8px; border-radius: 9px; font-size: .875rem; font-weight: 500; color: var(--dim); white-space: nowrap; transition: background .2s, color .2s; } .seg input:checked + span { background: #3a3a3f; color: var(--fg); } .seg label:hover span { color: var(--fg); } .seg input:focus-visible + span { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
 
-.input { background: #18181b; box-shadow: inset 0 0 0 1px var(--line-2); border-radius: 12px; padding: 14px 18px; font-size: 1.125rem; line-height: 1.5; }
-.times { position: relative; display: grid; grid-template-columns: 1fr 1fr; }
-.time { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-right: var(--pad); }
-.time + .time { padding: 0 0 0 var(--pad); border-left: 1px solid var(--line-2); }
-.time > p { font-weight: 600; margin-bottom: 8px; }
-.time .input { width: 100%; font-size: 1.25rem; padding: 18px 20px; }
-.time small { font-size: .9375rem; line-height: 1.5; color: var(--dim); margin-top: auto; padding-top: 28px; }
-.phrase kbd { margin-left: 8px; vertical-align: 2px; }
-.mini { display: flex; align-items: center; gap: 9px; background: #000; box-shadow: inset 0 0 0 1px #ffffff2b; border-radius: 12px; padding: 14px 16px; font-size: 1.0625rem; color: var(--dim); }
-.mini b { background: var(--lt); color: var(--lt-on); font-weight: 600; border-radius: 99px; padding: 4px 13px; }
+/* 4 */
+#him .dock { --s: clamp(96px, min(66vw, 34svh), 420px); margin: auto; } .hint { text-align: center; margin: 4px 0 12px; }
+.moods { display: grid; grid-template-columns: repeat(5, 1fr); } .moods button { min-width: 0; padding: 8px 0; border-radius: var(--r); font-size: min(var(--t5), 4.1vw); line-height: 1.25; color: var(--dim); transition: background .2s, color .2s; } .moods canvas { display: block; width: 44px; height: 44px; margin: 0 auto 4px; } .moods [aria-pressed="true"] { background: var(--up2); color: var(--fg); } .moods button:hover { color: var(--fg); } .moods button:active, .swatches button:active { scale: .95; }
+.swatches { display: flex; justify-content: space-between; margin-top: 6px; min-height: 44px; } .swatches button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; } .swatches button::before { content: ""; width: 22px; height: 22px; border-radius: 50%; background: var(--c); } .swatches [aria-pressed="true"]::before { box-shadow: 0 0 0 5px #000, 0 0 0 7px var(--fg); } .swatches button:focus-visible { border-radius: 50%; }
 
-.seg { display: flex; flex-wrap: wrap; background: #1b1b1e; border-radius: 12px; padding: 4px; position: relative; }
-.seg legend { padding: 0; }
-.seg.slides span { position: relative; z-index: 0; } .seg.slides input:checked + span { background: none; }
-.thumb { position: absolute; inset: 0; z-index: -1; border-radius: 9px; background: #3a3a3f; }
-.seg label { flex: 1 1 auto; position: relative; cursor: pointer; }
-.seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; width: 100%; height: 100%; }
-.seg span { display: grid; place-items: center; min-height: 36px; padding: 0 10px; border-radius: 9px; font-size: .875rem; font-weight: 500; color: var(--dim); white-space: nowrap; transition: background .2s, color .2s; }
-.seg input:checked + span { background: #3a3a3f; color: var(--fg); }
-.seg input:focus-visible + span { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
-.seg:has(legend) { margin-top: 3.4rem; }
-.seg legend { position: absolute; bottom: calc(100% + .6rem); left: 0; font-weight: 600; }
+/* 5: pictures, so their sizes are fixed */
+#platforms .seg { margin: 16px 0; } .trio { flex: 1; display: flex; } .trio figure { flex: 1; display: none; flex-direction: column; min-width: 0; } #platforms:has(#on-chrome:checked) .f-chrome, #platforms:has(#on-desktop:checked) .f-desktop, #platforms:has(#on-android:checked) .f-android { display: flex; }
+.art { flex: 1; min-height: 296px; position: relative; display: grid; font-size: 15px; } .art .win { max-height: 440px; } .f-desktop .win { margin-top: 48px; } .txt { padding: 18px 20px 64px; font-size: 19px; line-height: 1.62; letter-spacing: -.012em; } .art .bar { font-size: 13px; height: 40px; flex: none; } .art .to { font-size: 15px; } .art .lt-btn { position: absolute; right: 12px; bottom: 12px; } .perch { --s: 48px; position: absolute; right: 24px; top: 1px; }
+.sel { background: #0a5cc0; } .menu.still { position: absolute; left: 72px; bottom: 20px; width: 212px; font-size: 14px; } .menu.still kbd { font-size: 12px; } .f-desktop .txt { padding-bottom: 116px; }
+.phone { justify-self: center; width: 256px; max-height: 440px; background: #0c0c0e; border-radius: 36px; box-shadow: inset 0 0 0 1px #ffffff40, 0 0 0 6px #000, 0 0 0 7px #ffffff2b; padding: 18px 12px 14px; font-size: 14px; display: flex; flex-direction: column; margin: 7px 0; }
+.who { text-align: center; font-weight: 600; font-size: 13px; padding-bottom: 10px; border-bottom: 1px solid var(--line); } .msg { align-self: flex-start; background: #2a2a2e; padding: 7px 13px; border-radius: 17px 17px 17px 5px; margin: 10px 0; } .comp { display: flex; align-items: center; gap: 4px; margin: auto 0 8px; } .comp p { flex: 1; background: #212125; border-radius: 22px; padding: 10px 14px; white-space: nowrap; } .comp .lt-btn { position: relative; right: 0; bottom: 0; }
+.kb { margin: 0 -4px; } .kb p { display: flex; justify-content: center; gap: 3px; margin-bottom: 4px; } .kb i { width: 21px; height: 28px; border-radius: 5px; background: #333338; display: grid; place-items: center; font: 400 13px/1 var(--font); } .kb .sp { width: 116px; } .kb .fn { width: 34px; background: #232327; }
+figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding: 12px 0 8px; } figcaption b { font-size: var(--t3); letter-spacing: -.01em; }
+.st { font-size: var(--t5); color: var(--dim); } .st::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; box-shadow: inset 0 0 0 1.5px #a1a1a8; } .st.ok::before { background: var(--green); box-shadow: none; }
 
-.store { display: flex; flex-direction: column; }
-.route { display: grid; position: relative; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; gap: 8px; padding: 46px 0 28px; }
-.node { display: grid; justify-items: center; gap: 10px; font-size: .875rem; font-weight: 500; width: min(88px, 23vw); transition: opacity .3s; }
-.node svg, .p-icon svg { width: 56px; padding: 12px; border-radius: 15px; background: #1b1b1e; fill: none; stroke: var(--fg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.wire { height: 2px; margin-bottom: 30px; background: linear-gradient(90deg, var(--lt) 50%, transparent 0) 0 / 10px 2px; transition: opacity .3s; }
-.parcel { position: absolute; left: 0; top: 0; padding: 6px 13px; border-radius: 99px; background: var(--lt); color: var(--lt-on); font-size: .9375rem; font-weight: 600; white-space: nowrap; text-align: center; box-shadow: 0 6px 20px #000a; }
-.store:not(:has(#learn-both:checked)) .parcel { visibility: hidden; }
-.parcel.wrong { background: #3a1512; color: #ffb4ae; }
-.ghost.taken { color: inherit; }
-.hold { position: absolute; z-index: 2; right: 14px; top: 14px; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; }
-.hold::before { content: ""; width: 10px; height: 12px; border: solid #a1a1a8; border-width: 0 3px; }
-.hold[data-held="true"]::before { width: 0; height: 0; border-width: 7px 0 7px 11px; border-color: transparent transparent transparent #a1a1a8; }
-.hold:hover { background: var(--raise); }
-.say { display: none; font-size: 1rem; min-height: 5.6em; }
-.store .fine { margin-top: auto; }
-.store:not(:has(#learn-local:checked, #learn-off:checked)) .both, .store:has(#learn-local:checked) .local, .store:has(#learn-off:checked) .off { display: block; }
-.store:has(#learn-local:checked, #learn-off:checked) :is(.far, .wire), .store:has(#learn-off:checked) .on { opacity: .22; }
+/* 6 */
+.facts { margin-top: 16px; } .facts li { border-top: 1px solid var(--line); padding: clamp(8px, (100svh - 34rem) / 10, 26px) 0; } .facts b { display: block; font-size: 1.0625rem; } .facts li > span { display: block; color: var(--dim); font-size: .9375rem; line-height: 1.4; }
+.go6 { --s: clamp(56px, (100svh - 35rem) * .55, 150px); position: relative; margin-top: auto; padding-top: var(--s); } .go6 .dock { position: absolute; right: 20px; top: 1px; } .go6 .cap { width: 100%; padding: 0 12px; font-size: min(1.125rem, 6vw); } .note { margin-top: 18px; } .more { display: flex; flex-wrap: wrap; gap: 0 20px; } .more > * { min-height: 44px; min-width: 40px; display: inline-flex; align-items: center; font-size: .9375rem; color: var(--fg); text-decoration: underline; text-decoration-color: #ffffff4d; text-underline-offset: 5px; } .more > :hover { text-decoration-color: currentColor; }
+.js .to-setup { display: none; } .url { width: 100%; height: 44px; margin-top: 14px; padding: 0 12px; border: 0; border-radius: var(--r); background: var(--up2); color: var(--fg); font: inherit; font-size: .875rem; }
 
-/* the face */
-.look { display: grid; grid-template-columns: 5fr 7fr; padding: 0; overflow: hidden; }
-.look-face { grid-row: span 2; display: grid; place-items: center; border-right: 1px solid var(--line); min-height: 440px; padding: 24px; }
-.look-copy { padding: 56px 56px 44px; }
-.look-copy > p { color: var(--dim); margin: 20px 0 28px; max-width: 52ch; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; font-size: .875rem; font-weight: 500; }
-.chips [aria-pressed="true"] { background: var(--fg); color: #000; }
-.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 24px; font-size: .875rem; color: var(--dim); }
-.swatches div { display: flex; gap: 6px; margin-left: -4px; }
-.swatches button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
-.swatches button::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--c); }
-.swatches [aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--fg); }
-.swatches button:focus-visible { border-radius: 50%; }
-.look-modes { border-top: 1px solid var(--line); padding: 32px 56px 40px; }
-.look-modes .seg { max-width: 420px; }
-.modes { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0 14px; font-size: 1rem; min-height: 58px; }
-.modes .face { flex: none; transition: opacity .25s; }
-.look-modes:has(#icon-faint:checked) .face { opacity: .3; }
-.look-modes:has(#icon-hide:checked) .face { opacity: 0; }
+@media (pointer: coarse) { .fine-only, .menu .fine-only, #fix .do { display: none; } .menu button { min-height: 44px; } button.chip { min-height: 44px; padding: 10px 18px; } .card .end button { min-height: 44px; padding: 6px 14px; } .toast button { min-width: 44px; min-height: 44px; } }
+@media (hover: hover) and (pointer: fine) { .touch-only { display: none; } .js .to-share { display: none; } .js .to-setup { display: grid; } }
+@media (max-width: 999.98px) { .wide { display: none !important; } }
 
-/* platforms */
-.desk, .droid { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
-.desk-art, .droid-art { height: 380px; position: relative; overflow: hidden; border-bottom: 1px solid var(--line); background: #070708; }
-figcaption { padding: 28px var(--pad) 34px; }
-figcaption p { color: var(--dim); margin-top: 8px; font-size: 1rem; }
-.desk .win { position: absolute; left: 56px; right: 56px; top: 48px; height: 400px; }
-.note-body { display: grid; justify-items: start; gap: 14px; padding: 30px 32px; font-size: 1.25rem; }
-.note-body b { font-size: 1.625rem; font-weight: 600; letter-spacing: -.02em; }
-.sel { background: #0a5cc0; } .sel.done { background: none; }
-.dim { color: var(--dim); }
-.desk .menu { position: absolute; left: 46%; top: 214px; width: 236px; }
-.clip { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; padding: 6px 0 2px; }
-.phone { position: absolute; left: 50%; top: 44px; width: 296px; height: 420px; transform: translateX(-50%); background: #111114; border-radius: 40px 40px 0 0; box-shadow: inset 0 0 0 1px #ffffff40, 0 0 0 7px #000, 0 0 0 8px #ffffff2b; padding: 40px 12px 0; font-size: .9375rem; display: flex; flex-direction: column; }
-.msg { align-self: flex-start; background: #2a2a2e; padding: 9px 14px; border-radius: 18px 18px 18px 5px; margin-left: 4px; }
-.mini-fix { position: absolute; right: 8px; bottom: 56px; padding: 9px 18px; border-radius: 12px; background: var(--blue); color: #fff; font-style: normal; font-weight: 600; visibility: hidden; } .mini-fix.in { visibility: visible; }
-.compose b { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #000; box-shadow: inset 0 0 0 2px var(--blue); color: var(--blue-hi); font-weight: 700; }
-.compose { position: relative; display: flex; align-items: center; justify-content: space-between; margin: 24px 0 12px; background: #212125; border-radius: 24px; padding: 5px 6px 5px 16px; min-height: 48px; }
-.keys { margin: 0 -11px; padding: 0 6px; background: #1a1a1d; flex: 1; }
-.strip { display: grid; grid-template-columns: 44px 1fr 1fr 1fr; align-items: center; text-align: center; height: 44px; font-size: .875rem; }
-.strip b { display: grid; place-items: center; } .strip svg { width: 32px; padding: 6px; border-radius: 9px; background: var(--lt); fill: none; stroke: var(--lt-on); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.keys p { display: flex; justify-content: center; gap: 4px; margin-bottom: 7px; }
-.keys p span { width: 24px; height: 36px; border-radius: 6px; background: #333338; display: grid; place-items: center; font-size: 1rem; }
-.plats { width: 100%; border-collapse: collapse; margin-top: 72px; font-size: 1rem; text-align: left; }
-.plats caption { text-align: left; font-size: 1.25rem; font-weight: 600; letter-spacing: -.015em; margin-bottom: 14px; }
-.plats thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-.plats :is(td, tbody th) { border-top: 1px solid var(--line-2); padding: 19px 24px 19px 0; font-weight: 400; vertical-align: top; }
-.plats tbody th { font-weight: 600; width: 26%; } .plats td { color: var(--dim); } .plats td:last-child { padding-right: 0; width: 30%; }
-.st::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 10px; box-shadow: inset 0 0 0 1.5px #a1a1a8; }
-.st.ok { color: var(--fg); } .st.ok::before { background: var(--green); box-shadow: none; }
-
-/* privacy */
-.privacy h2 { font-size: clamp(40px, 7.2vw, 100px); line-height: 1; letter-spacing: -.05em; }
-.privacy .big { font-size: clamp(20px, 2.1vw, 27px); line-height: 1.42; letter-spacing: -.018em; color: var(--dim); max-width: 34em; margin-top: 32px; }
-.path { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); margin-top: 72px; }
-.path li { position: relative; }
-.path li:not(:last-of-type)::after { content: ""; position: absolute; top: 31px; left: 80px; right: 0; height: 2px; background: linear-gradient(90deg, #56565c 50%, transparent 0) 0 / 10px 2px; }
-.p-icon svg { width: 64px; padding: 15px; border-radius: 17px; }
-.path li:nth-child(2) svg { background: var(--blue); }
-.path h3 { margin: 24px 0 6px; } .path p { color: var(--dim); font-size: 1rem; max-width: 30ch; }
-.quota { display: flex; align-items: center; gap: 32px; margin-top: 72px; padding-top: 32px; border-top: 1px solid var(--line-2); }
-.quota b { font-size: 3rem; font-weight: 600; letter-spacing: -.045em; line-height: 1; font-variant-numeric: tabular-nums; }
-.quota span { color: var(--dim); max-width: 58ch; }
-
-/* setup */
-.setup { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--gap); align-items: start; }
-.steps { grid-column: 1 / 8; counter-reset: s; }
-.steps li { counter-increment: s; position: relative; padding: 0 24px 44px 64px; }
-.steps li::before { content: counter(s); position: absolute; left: 0; top: -3px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px #ffffff40; font-size: .9375rem; font-weight: 600; }
-.steps li:not(:last-child)::after { content: ""; position: absolute; left: 16px; top: 41px; bottom: 13px; width: 1.5px; background: var(--line-2); }
-.steps p { color: var(--dim); margin-top: 8px; max-width: 54ch; }
-pre { margin: 18px 0 0; padding: 18px 20px; background: #101012; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); overflow-x: auto; line-height: 1.75; font-size: .9062rem; }
-.short { grid-column: 8 / -1; }
-.short dl { margin: 14px 0 18px; font-size: 1rem; }
-.short dl div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
-.short dt { color: var(--dim); } .short dd { white-space: nowrap; }
-
-.foot { margin-top: 144px; border-top: 1px solid var(--line); padding: 32px 0 calc(40px + env(safe-area-inset-bottom)); font-size: .875rem; color: var(--dim); }
-.foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-
-@media (pointer: coarse) { .fine-only, .do { display: none; } }
-@media (pointer: coarse) { /* thumbs */
-  .brand, .nav nav a, .actions .link { min-height: 44px; display: inline-flex; align-items: center; }
-  .dock button, .chips button { min-height: 44px; } .seg label span { min-height: 44px; min-width: 40px; } .lt-btn { flex: none; } .swatches button { width: 44px; height: 44px; } .swatches div { gap: 0; }
-  .menu button { min-height: 44px; } .chip { padding: 10px 18px; min-height: 44px; } .nav nav a { min-width: 40px; justify-content: center; } .card .end button { min-height: 44px; padding: 6px 14px; } .toast button, .hold { min-width: 44px; min-height: 44px; }
-  .tile, .plats tr, .steps li { transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); } .tile:active { transform: scale(.985); }
-  .link:active, .nav nav a:active, .brand:active { opacity: .6; }
+/* the narrowest phones */
+.tiny { display: none; }
+@media (max-width: 359.98px) { .tiny { display: revert; } .most { display: none; } .moods button { font-size: 12px; } }
+/* short phones, or large text on them */
+@media (max-width: 639.98px) and (max-height: 720px) {
+  .fit { padding-top: calc(58px + var(--top)); } .stage, .trip, #platforms .seg { margin: 12px 0; } .field { font-size: 1.0625rem; line-height: 1.5; padding: 12px 18px 62px; } .to { padding: 8px 18px; }
+  .dev { padding: 11px 16px; gap: 6px; } .carry { min-height: 56px; } .carry .dock { --s: 48px; } .carry::before { left: 47px; }
+  .art { min-height: 262px; } .phone { padding: 12px 12px 8px; } .who { padding-bottom: 6px; } .msg { margin: 6px 0; } .kb i { height: 25px; } .txt { font-size: 18px; line-height: 1.55; padding-top: 14px; } .f-desktop .txt { padding-bottom: 104px; } .menu.still { bottom: 12px; } figcaption { padding: 6px 0 4px; }
+  .facts { margin-top: 10px; } .facts li { padding: clamp(6px, (100svh - 33rem) / 9, 20px) 0; } .facts b { font-size: 1rem; } .facts li > span { font-size: .875rem; } .go6 { --s: clamp(47px, (100svh - 32.5rem) * .55, 112px); } .note { margin-top: 14px; }
 }
-@media (max-height: 480px) and (orientation: landscape) { /* a phone on its side: the words on the left, everything else beside them */
-  .hero { min-height: calc(100svh - 56px); grid-template: 1fr / 1.35fr 1fr; gap: 28px; align-items: start; padding: 8px 0 20px; }
-  .nav .wrap { min-height: 56px; }
-  .live-in, .live h1 { font-size: min(15.6cqw, 34svh); } .line, .live textarea { font-size: calc(min(15.6cqw, 34svh) * var(--k, 1)); }
-  .hero-low { grid-template-columns: 1fr; gap: 10px; } .hero-low p { font-size: 1rem; } .hero-low .actions { margin-top: 14px; } .hero-btn { justify-self: end; position: absolute; right: 0; top: 0; } .hero { position: relative; } .face.hero-face { --s: 56px; } .hero-low { padding-top: 64px; } .live { align-self: start; margin-top: 64px; }
+@media (max-width: 639.98px) and (max-height: 720px) { .accounts .facts li { padding: clamp(5px, (100svh - 39rem) / 9, 20px) 0; } .accounts .go6 { --s: clamp(47px, (100svh - 38rem) * .55, 112px); } }
+@media (max-width: 639.98px) and (max-height: 610px) {
+  #fix .dock { --s: clamp(80px, 100svh - 27rem, 152px); }
+  .art { min-height: 232px; } .phone { padding: 8px 12px 6px; } .msg { margin: 4px 0; padding: 5px 12px; } .comp { margin-bottom: 4px; } .comp p { padding: 7px 14px; } .kb i { height: 21px; } .kb p { margin-bottom: 3px; }
+  .art .bar { height: 32px; } .art .to { padding: 6px 18px; } .txt { font-size: 16px; line-height: 1.5; padding: 10px 18px 54px; } .f-desktop .win { margin-top: 40px; } .perch { --s: 40px; } .f-desktop .txt { padding-bottom: 92px; } .menu.still { bottom: 8px; left: 56px; } figcaption { padding: 4px 0 0; } #platforms .seg { margin: 8px 0; }
 }
-@media not (pointer: coarse) { .touch-only { display: none; } }
-/* native scroll-driven, where supported: the route to your Worker draws itself */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .path li:not(:last-of-type)::after { animation: route linear both; animation-timeline: view(); animation-range: entry 60% cover 45%; }
-    @keyframes route { from { clip-path: inset(0 100% 100% 0); } to { clip-path: inset(0); } }
-  }
+@media (min-width: 640px) { :root { --m: max(24px, 50vw - 340px); } }
+/* tablets */
+@media (min-width: 640px) and (max-width: 999.98px) and (min-height: 900px) {
+  :root { --m: max(56px, 50vw - 340px); --t2: 3.5rem; --t3: 1.375rem; --t5: .9375rem; } h2 { letter-spacing: -.042em; } .fit { padding-top: calc(96px + var(--top)); padding-bottom: calc(76px + var(--low)); } .stage, .trip, #platforms .seg { margin: 32px 0; }
+  .field { padding: 24px 28px 72px; font-size: 1.5rem; } .to { padding: 14px 28px; } .stage { max-height: 560px; } #demo { justify-content: center; } .dev { padding: 28px 32px; gap: 14px; } .dev .say { font-size: 1.625rem; } .carry .dock { --s: 72px; } .carry::before { left: 59px; } .trip { max-height: 620px; } .facts { margin-top: 32px; } .facts li { padding: 20px 0; } .facts b { font-size: var(--t3); } .facts li > span { font-size: 1.0625rem; }
+  .go6 { --s: clamp(84px, (100svh - 50rem) * .5, 168px); } .facts li { padding: clamp(12px, (100svh - 48rem) / 9, 28px) 0; } .art .win { max-height: 520px; } .txt { font-size: 24px; padding: 28px 28px 72px; } .f-desktop .txt { padding-bottom: 128px; } .phone { width: 360px; max-height: 640px; font-size: 18px; } .who { font-size: 16px; } .kb i { width: 30px; height: 44px; font-size: 17px; } .kb .sp { width: 172px; } .kb .fn { width: 48px; } #learning .fit { justify-content: center; } .menu.still { left: 112px; bottom: 28px; }
 }
-@media (min-width: 1700px) { .wrap { width: 1360px; } }
-@media (max-width: 1080px) {
-  .seven, .five, .steps, .short { grid-column: 1 / -1; }
-  .head h2, .head p { grid-column: 1 / -1; } .head p { max-width: 60ch; }
-  .sec { padding-top: 136px; }
-  .look { grid-template-columns: 1fr; } .look-face { border-right: 0; border-bottom: 1px solid var(--line); min-height: 360px; grid-row: auto; }
-  .say { min-height: 0; margin-bottom: 20px; }
+@media (min-width: 1000px), (min-width: 640px) and (max-height: 899.98px) {
+  .live { --h: min(16.6cqw, max(18svh, (100svh - 178px - 12.5rem) / 2.36)); } .android .live { --h: min(18.1cqw, max(18svh, (100svh - 178px - 12.5rem) / 2.36)); }
+  #fix .fit { display: grid; grid-template: auto 1fr / 1fr auto; row-gap: 28px; align-content: center; } #fix .live { grid-column: 1 / -1; align-self: end; } #fix .low { grid-area: 2 / 1; align-self: end; gap: 28px; } #fix .low .lead { max-width: 20rem; } #fix .dock { --s: min(220px, 24svh, 11rem + 4vw); grid-area: 2 / 2; align-self: end; margin: 0 8px 8px 0; } #fix .cap { padding: 0 17px; }
 }
-@media (max-width: 640px) {
-  :root { --pad: 22px; --gap: 16px; }
-  .wrap { width: calc(100% - 40px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
-  body { font-size: 1rem; }
-  .nav .wrap { flex-wrap: nowrap; } .nav .brand { font-size: min(1rem, 5.4vw); } .nav nav { gap: min(18px, 4vw); } .nav nav a { font-size: min(.875rem, 4.6vw); } .nav nav a:nth-child(-n + 2) { display: none; }
-  /* The first screen is exactly what is left under the header with the address bar showing: headline, him, one line, the key. */
-  .nav .wrap { min-height: 56px; }
-  .hero { min-height: calc(100svh - 56px - env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 14px; padding: 14px 0 calc(22px + env(safe-area-inset-bottom)); }
-  .live { width: 100%; align-self: auto; flex: none; } .live-in, .live h1 { font-size: min(15.4cqw, 15svh); } .line, .live textarea { font-size: calc(min(15.4cqw, 15svh) * var(--k, 1)); }
-  .hero-low { flex: 1; display: grid; grid-template: minmax(0, 1fr) auto auto / 1fr; gap: 16px; align-items: center; } .hero-low > div { display: contents; }
-  .hero-low p { grid-area: 2 / 1; font-size: 1.0625rem; line-height: 1.4; text-wrap: balance; } .hero-low p > span { display: none; } .hero-low p::before { content: "Fixes your typos in any text box, with one key."; }
-  .hero-low .actions { grid-area: 3 / 1; margin: 0; gap: 8px 22px; } .actions .link { font-size: 1rem; } .cap { padding: 0 20px; font-size: 1.125rem; }
-  .hero-btn { grid-area: 1 / 1; justify-self: center; } .face.hero-face { --s: clamp(72px, min(46vw, 25svh, 50svh - 8.2rem), 190px); }
-  .sec { padding-top: 112px; } .head { margin-bottom: 36px; }
-  .mail { padding: 0 20px; } .field { padding: 20px 20px 8px; font-size: 1.1875rem; min-height: 250px; } .win-foot { padding: 10px 12px 14px 20px; }
-  .stage > .menu { right: 10px; bottom: 64px; }
-  .dock > div { width: 100%; } .dock span { width: 100%; margin-top: 6px; } .dock kbd { display: none; } .dock button, .chips button { height: 42px; }
-  .times { grid-template-columns: 1fr; gap: 32px; } .time { padding: 0; } .time + .time { padding: 32px 0 0; border-left: 0; border-top: 1px solid var(--line-2); } .time small { padding-top: 6px; }
-  .seg span { padding: 0 6px; font-size: .8125rem; min-height: 40px; }
-  .look-copy, .look-modes { padding: 32px var(--pad); } .look-face { min-height: 320px; }
-  .desk .win { left: 20px; right: -60px; top: 32px; } .note-body { padding: 24px 22px; font-size: 1.0625rem; } .desk .menu { left: 70px; top: 190px; } .desk-art { height: 340px; }
-  .plats tr { display: block; border-top: 1px solid var(--line-2); padding: 16px 0; } .plats :is(td, tbody th), .plats td:last-child { display: block; width: auto; border: 0; padding: 2px 0; }
-  .path { grid-template-columns: 1fr; gap: 28px; margin-top: 48px; } .path li { padding-left: 84px; } .p-icon { position: absolute; left: 0; top: 0; } .path h3 { margin-top: 2px; }
-  .path li:not(:last-of-type)::after { top: 72px; bottom: -20px; left: 31px; right: auto; width: 2px; height: auto; background: linear-gradient(#56565c 50%, transparent 0) 0 / 2px 10px; }
-  .quota { flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 48px; }
-  .steps li { padding: 0 0 36px 52px; }
-  .foot { margin-top: 96px; }
+/* desktop */
+@media (min-width: 1000px) {
+  :root { --m: max(72px, 50vw - 39rem); --t2: min(4.5rem, 5.6vw, 9svh); --t3: 1.375rem; --t4: 1.0625rem; --t5: .9375rem; }
+  .narrow { display: none !important; } h2 { letter-spacing: -.045em; line-height: 1.02; } .copy { display: grid; gap: 20px; } .copy .lead { max-width: 25rem; }
+  .fit { padding-top: calc(88px + var(--top)); padding-bottom: calc(56px + var(--low)); } .brand { min-height: 72px; font-size: 1.0625rem; }
+  .links { display: flex; gap: 32px; margin-left: auto; } .login { margin-left: 32px; } .links a { color: var(--dim); text-decoration: none; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; font-size: .9375rem; transition: color .2s; } .links a:hover { color: var(--fg); }
+  .dots { display: flex; flex-direction: column; inset: 50% calc(14px + env(safe-area-inset-right)) auto auto; padding: 0; background: none; transform: translateY(-50%); } .dots a { height: 28px; } .dots [aria-current]::before { width: 6px; height: 20px; }
+  @media (pointer: coarse) { .dots a { height: 44px; } }
+  #demo { display: grid; grid-template: auto auto / 5fr 8fr; gap: 32px 56px; align-content: center; } #demo .copy { align-self: end; } #demo .acts { flex-direction: column; align-items: flex-start; align-self: start; gap: 16px; } .acts .keys { flex: none; } .acts .cap { flex: none; padding: 0 17px; }
+  .stage { grid-area: 1 / 2 / 3 / 3; margin: 0; min-height: min(520px, 62svh); } .field { padding: 28px 32px 84px; font-size: min(1.75rem, 2.2vw); line-height: 1.6; } .to { padding: 15px 32px; } .stage .lt-btn { width: 60px; height: 60px; right: 20px; bottom: 20px; } .stage .lt-btn .dock { --s: 54px; } .stage > .menu { right: 20px; bottom: 88px; } .toast { left: 20px; bottom: 22px; }
+  #learning .fit { justify-content: center; gap: min(48px, 5svh); } #learning .copy { grid-template-columns: 1fr min(25rem, 42%); align-items: end; } .trip { flex: none; flex-direction: row; align-items: stretch; margin: 0; } .dev { flex: 1; padding: 32px 36px; gap: 18px; min-height: min(272px, 34svh); } .dev .say { font-size: min(1.875rem, 2.4vw); } .dev .swap { font-size: 1.25rem; } .dev .chip { padding: 7px 18px; }
+  .carry { flex: none; width: 200px; min-height: 0; flex-direction: column; justify-content: center; gap: 16px; padding: 0; } .carry::before { left: 0; right: 0; width: auto; top: calc(50% + 28px); bottom: auto; height: 2px; background: linear-gradient(90deg, var(--lt) 50%, transparent 0) 0 / 10px 2px; } .carry .dock { --s: 112px; } .carry .chip { order: -1; font-size: 1.25rem; padding: 8px 20px; } .kept { display: flex; align-items: center; gap: 28px; } .kept .seg { width: 26rem; }
+  #him .fit { display: grid; grid-template-columns: 1fr auto 1fr; gap: 48px; align-items: center; } #him .dock { --s: min(440px, 34vw, 56svh); } .warn { color: var(--fg); } .wear { justify-self: end; } .moods { grid-template-columns: 1fr; gap: 4px; } .moods button { display: flex; align-items: center; gap: 16px; padding: 8px 24px 8px 14px; font-size: 1.0625rem; } .moods canvas { margin: 0; } .swatches { margin-top: 16px; } .swatches button { width: 40px; }
+  #platforms .fit { justify-content: center; gap: min(40px, 4svh); } .trio { flex: none; height: min(450px, 100svh - 330px); min-height: 330px; display: grid; grid-template: minmax(0, 1fr) / 1fr 1fr 272px; gap: 32px; } .trio figure { display: flex !important; } .art { min-height: 0; } .art .win { max-height: none; } .f-desktop .win { margin-top: 0; } .txt { font-size: min(24px, 1.7vw); padding: 22px 26px 0; } .f-desktop .txt { padding-bottom: 0; } .art .to { padding: 12px 26px; } .menu.still { left: 26px; top: calc(66px + min(24px, 1.7vw) * 5.6); bottom: auto; width: 228px; } .has-him .f-android .dock > svg { visibility: visible; } .phone { width: auto; max-height: none; justify-self: stretch; margin: 0 7px; } .kb i { width: 21px; height: min(34px, 4.2svh); } figcaption { display: grid; gap: 2px; padding: 16px 0 0; } .st { min-height: 2.9em; }
+  #get .fit { display: grid; grid-template: auto auto / 7fr 5fr; gap: 0 72px; align-content: center; } #get h2 { font-size: min(6.5rem, 7.6vw); line-height: .98; align-self: end; } .facts { grid-area: 1 / 2 / 3 / 3; margin: 0; align-self: center; } .facts li { padding: 26px 0; } .facts li:last-child { border-bottom: 1px solid var(--line); } .facts b { font-size: 1.5rem; letter-spacing: -.02em; } .facts li > span { font-size: 1.0625rem; } .go6 { --s: 96px; margin-top: 32px; } .go6 .dock { right: auto; left: 34px; } .go6 .cap { width: max-content; min-width: 156px; padding: 0 32px; height: 60px; font-size: 1.1875rem; } .note { max-width: 27rem; margin-top: 24px; }
 }
-@media (max-width: 380px) { .fake-tools { display: none; } .swatches div { flex-wrap: wrap; } }
-@media (prefers-reduced-motion: reduce) {
-  .w { transform: rotate(var(--a)); }
-  html { scroll-behavior: auto; }
-  *, ::before, ::after { animation: none !important; transition: none !important; }
-}
-.face svg { width: 100%; height: 100%; overflow: visible; }
-.hero-face { --s: 220px; }
-.hero-btn, .big-face { border-radius: 27%; }
-.hero-btn:focus-visible, .big-face:focus-visible { border-radius: 30%; corner-shape: squircle; outline-offset: 7px; }
-.face { width: var(--s, 32px); height: var(--s, 32px); }
+@media (min-width: 1000px) and (max-height: 760px) { .trio { height: calc(100svh - 288px); } .dev { padding: 20px 30px; gap: 12px; min-height: 0; } .dev .say { font-size: 1.5rem; } .copy { gap: 14px; } .fit { padding-top: calc(76px + var(--top)); padding-bottom: calc(36px + var(--low)); } #learning .fit { gap: 28px; } .txt { padding-top: 14px; } .menu.still { top: 170px; } .st { min-height: 0; } .facts li { padding: 18px 0; } .moods button { padding-block: 5px; } .kb i { height: 26px; } }
+@media (min-width: 1000px) and (max-height: 640px) { .txt { font-size: min(18px, 1.5vw); } .menu.still { top: 146px; } }
+@media (min-width: 1000px) and (max-width: 1100px) and (max-height: 700px) { .txt { font-size: 14px; } .art .to { display: none; } }
+@media (min-width: 1700px) and (min-height: 900px) { html { font-size: 125%; } .carry { width: 260px; } .dev { min-height: 360px; } .trio { height: min(600px, 100svh - 400px); grid-template-columns: 1fr 1fr 320px; } .kb i { width: 25px; } #him .dock { --s: min(560px, 56svh); } }
+/* a phone on its side scrolls: two columns where it helps */
+@media (max-height: 480px) and (orientation: landscape) { .live, .android .live { --h: min(16.3cqw, 22svh, 84px); } #fix .dock { --s: 88px; margin: 0; position: absolute; right: var(--right); bottom: 52px; } #fix .fit { position: relative; gap: 40px 16px; } #fix .low { margin-top: auto; } }
+
+@supports (animation-timeline: view()) { .page { view-timeline: --page block; } .page :is(h2, .live, .copy .lead) { animation: leave linear both; animation-timeline: --page; animation-range: exit 1% exit 11%; } } /* gone before they reach the header */
+@keyframes leave { to { opacity: 0; } }
+.js .wait :is([data-in], #parcel) { opacity: 0; } .js .wait #known { background: none; text-decoration-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .w { transform: rotate(var(--a)); } html { scroll-behavior: auto; } *, ::before, ::after { animation: none !important; transition: none !important; } .js .wait [data-in] { opacity: 1; } }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lf-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2388f5"/><stop offset=".5" stop-color="#004793"/><stop offset="1" stop-color="#001e3e"/></linearGradient><filter id="lf-g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.4"/></filter><path id="lf-t" d="M107.5 0C62.5 0 38.2 2.2 20.2 20.2C2.2 38.2 0 62.5 0 107.5L0 148.5C0 193.5 2.2 217.8 20.2 235.8C38.2 253.8 62.5 256 107.5 256L148.5 256C193.5 256 217.8 253.8 235.8 235.8C253.8 217.8 256 193.5 256 148.5L256 107.5C256 62.5 253.8 38.2 235.8 20.2C217.8 2.2 193.5 0 148.5 0Z"/><g id="lf-e"><rect x="62" y="90" width="42" height="76" rx="21"/><rect x="152" y="90" width="42" height="76" rx="21"/></g><g id="lt-face"><use href="#lf-t" fill="url(#lf-a)"/><use href="#lf-t" transform="matrix(.98 0 0 .98 2.6 2.6)"/><use href="#lf-e" fill="#0073ed" filter="url(#lf-g)"/><use href="#lf-e" fill="#4da3ff"/></g></defs></svg>
 
-<header class="nav">
-  <div class="wrap">
-    <a class="brand" href="./"><svg width="28" height="28" viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg>LazyType</a>
-    <nav aria-label="Main">
-      <a href="#learning">Learning</a>
-      <a href="#platforms">Platforms</a>
-      <a href="#privacy">Privacy</a>
-      <a href="#setup">Setup</a>
-    </nav>
-  </div>
-</header>
+<header class="nav"><a class="brand" href="#fix"><svg width="28" height="28" viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg>LazyType</a><nav class="links" aria-label="Details"><a href="setup.html">Setup</a><a href="shortcuts.html">Shortcuts</a><a href="privacy.html">Privacy</a></nav></header>
 
 <main id="main">
-  <section class="hero wrap" aria-label="Try it">
-    <div class="live" id="live">
-      <div class="live-in">
-        <h1>Write it lazy.<br>Send it right.</h1>
-        <div class="line js-only" id="line" aria-hidden="true"><span class="t"><span class="w" style="--a:7deg">Wriet</span></span> <span class="t">it</span> <span class="t"><span class="w r" style="--a:-7deg">lazzy</span>.</span>
+<section class="page" id="fix" aria-label="Fix it"><div class="fit">
+  <div class="live" id="live">
+    <div class="live-in">
+      <h1>Write it lazy.<br>Send it right.</h1>
+      <div class="line js-only" id="line" aria-hidden="true"><span class="t"><span class="w" style="--a:7deg">Wriet</span></span> <span class="t">it</span> <span class="t"><span class="w r" style="--a:-7deg">lazzy</span>.</span>
 <span class="t"><span class="w r" style="--a:-8deg">Sned</span></span> <span class="t">it</span> <span class="t"><span class="w" style="--a:8deg">rihgt</span>.</span></div>
-        <textarea id="line-text" data-lazytype="off" class="js-only" aria-label="Type anything, with mistakes" aria-describedby="line-help" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="90" data-gramm="false" rows="1">Wriet it lazzy.
+      <textarea id="line-text" data-lazytype="off" class="js-only" aria-label="Type anything, with mistakes" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="90" data-gramm="false" rows="1">Wriet it lazzy.
 Sned it rihgt.</textarea>
-      </div>
-      <p class="sr-only" id="line-status" role="status"></p>
     </div>
-    <div class="hero-low">
-      <div>
-        <p><span>LazyType catches spelling and grammar mistakes in any text box and fixes them all with one key. It runs on your own Cloudflare Worker, for free. </span><span class="js-only" id="line-help">This headline is a text box too.</span></p>
-        <div class="actions">
-          <button type="button" class="keys-btn js-only" id="line-fix" aria-label="Fix every mistake, Alt G"><span class="cap fine-only" id="cap-alt">Alt</span><span class="cap go" id="cap-g"><span class="fine-only">G</span></span><span class="do" id="fix-do">Fix it</span></button>
-          <a class="link" href="#setup">How to get it</a>
-        </div>
+    <p class="sr-only" id="line-status" role="status"></p>
+  </div>
+  <div class="dock" data-dock><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></div>
+  <div class="low">
+    <p class="lead">Fixes your typos in any text box, with one key.</p>
+    <button type="button" class="keys js-only" id="line-fix" aria-label="Fix every mistake, Alt G"><span class="cap fine-only" id="cap-alt">Alt</span><span class="cap go" id="cap-g"><span class="fine-only">G</span></span><span class="do" id="fix-do">Fix it</span></button>
+  </div>
+</div></section>
+
+<section class="page" id="try" aria-labelledby="h-try"><div class="fit" id="demo">
+  <div class="copy">
+    <h2 id="h-try" data-in>Type badly.<br>It keeps up.</h2>
+    <p class="lead wide" data-in>Click a mark for the fix. <span class="t">Press <kbd>Tab</kbd></span> to take the gray words.</p>
+  </div>
+  <div class="stage" id="stage">
+    <div class="win">
+      <div class="bar wide" aria-hidden="true"><i></i><i></i><i></i><span>New message</span></div>
+      <p class="to" aria-hidden="true"><span>To</span>Sam Carter</p>
+      <div class="field">
+        <div class="mirror" id="mirror">Hey Sam, <span class="u g">i has went</span> through the report and <span class="u g">their is</span> two numbers that <span class="u s">dont</span> match. Can you check the file I <span class="u s">recieved</span> and tell me if <span class="u g">its</span> right before <span class="u s">tommorow</span>?</div>
+        <textarea id="demo-text" data-lazytype="off" class="js-only" aria-label="Demo message. Type mistakes here and LazyType marks them" aria-describedby="demo-note" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="600" data-gramm="false" rows="1"></textarea>
       </div>
-      <button type="button" class="hero-btn" id="hero-face" aria-label="Poke the LazyType face"><span class="face hero-face" data-face="220"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></span></button>
+      <button type="button" class="lt-btn" id="lt-btn" aria-haspopup="menu" aria-expanded="false" aria-label="LazyType menu"><span class="dock" data-dock><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></span><span class="count" id="count">6</span></button>
     </div>
-  </section>
-
-  <section class="wrap sec first" aria-labelledby="h-demo">
-    <header class="head">
-      <h2 id="h-demo">Now a real message.</h2>
-      <p class="fine-only">Point at a mark for the fix, change the tone, or keep typing and take the next words with <kbd>Tab</kbd>.</p>
-      <p class="touch-only">Tap a mark for the fix, change the tone, or keep typing and tap the gray words to take them.</p>
-    </header>
-    <div class="demo" id="demo">
-      <div class="stage" id="stage">
-        <div class="win">
-          <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i><span>New message</span></div>
-          <dl class="mail" aria-hidden="true"><div><dt>To</dt><dd><b class="to">Sam Carter</b></dd></div><div><dt>Subject</dt><dd>Numbers in the report</dd></div></dl>
-          <div class="field">
-            <div class="mirror" id="mirror">Hey Sam, <span class="u g">i has went</span> through the report and <span class="u g">their is</span> two numbers that <span class="u s">dont</span> match. Can you check the file I <span class="u s">recieved</span> and tell me if <span class="u g">its</span> right before <span class="u s">tommorow</span>?</div>
-            <textarea id="demo-text" data-lazytype="off" class="js-only" aria-label="Demo message. Type mistakes here and LazyType marks them" aria-describedby="demo-note" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="600" data-gramm="false" rows="1"></textarea>
-          </div>
-          <div class="win-foot">
-            <span class="fake-send" aria-hidden="true">Send</span>
-            <span class="fake-tools" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 16 9 4h2l5 12M6 12h8"/></svg><svg viewBox="0 0 20 20"><path d="M13.5 6.5 8 12a1.8 1.8 0 0 0 2.6 2.6l5.6-5.7a3.4 3.4 0 0 0-4.9-4.8L5.4 10a5 5 0 0 0 7 7l4-4"/></svg><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2.5"/><path d="m4 14 4-4 3 3 2-2 3.5 3.5"/></svg></span>
-            <button type="button" class="lt-btn" id="lt-btn" aria-haspopup="menu" aria-expanded="false" aria-label="LazyType menu"><span class="face" data-face="32" style="--s:32px"><svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></span><span class="count" id="count">6</span></button>
-          </div>
-        </div>
-        <div class="pop card" id="card" role="dialog" aria-label="Suggestion" hidden></div>
-        <div class="pop menu" id="menu" role="menu" aria-label="LazyType" hidden>
-          <button type="button" role="menuitem" data-do="fix"><svg class="ok" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6"/><path d="M4.3 7.2l1.8 1.8 3.6-4"/></svg>Fix all issues<kbd>Alt G</kbd></button>
-          <button type="button" role="menuitem" data-do="rewrite"><svg class="ai" viewBox="0 0 12 12"><path d="M6 0l1.4 3.6L11 5 7.4 6.4 6 10 4.6 6.4 1 5l3.6-1.4z"/><circle cx="10.5" cy="10.5" r="1.2"/></svg>Rewrite<kbd>Alt R</kbd></button>
-          <button type="button" role="menuitem" data-do="next"><svg viewBox="0 0 14 14"><path d="M7 2v9M3.5 7.5 7 11l3.5-3.5"/></svg>Next issue<kbd>Alt N</kbd></button>
-          <hr>
-          <p id="menu-tone">Rewrite as</p>
-          <div role="group" aria-labelledby="menu-tone">
-            <button type="button" role="menuitemradio" data-tone="standard" aria-checked="true"><i></i>Standard</button>
-            <button type="button" role="menuitemradio" data-tone="professional" aria-checked="false"><i></i>Professional</button>
-            <button type="button" role="menuitemradio" data-tone="friendly" aria-checked="false"><i></i>Friendly</button>
-            <button type="button" role="menuitemradio" data-tone="casual" aria-checked="false"><i></i>Casual</button>
-            <button type="button" role="menuitemradio" data-tone="shorter" aria-checked="false"><i></i>Shorter</button>
-          </div>
-        </div>
-        <div class="toast" id="toast"><span role="status" id="toast-text"></span><button type="button" id="undo" hidden>Undo</button></div>
-      </div>
-
-      <div class="dock js-only" role="group" aria-label="Demo controls">
-        <div class="dock-main">
-          <button type="button" data-do="fix">Fix all<kbd>Alt G</kbd></button>
-          <button type="button" data-do="next">Next issue<kbd>Alt N</kbd></button>
-          <button type="button" data-do="reset">Start over</button>
-        </div>
-        <div class="dock-tones" role="group" aria-label="Rewrite as">
-          <span aria-hidden="true">Rewrite as</span>
-          <button type="button" data-rewrite="standard">Standard</button><button type="button" data-rewrite="professional">Professional</button><button type="button" data-rewrite="friendly">Friendly</button><button type="button" data-rewrite="casual">Casual</button><button type="button" data-rewrite="shorter">Shorter</button>
-        </div>
-      </div>
-      <p class="note" id="demo-note">A local demo with a short word list and ready-made rewrites. Nothing you type here leaves this page. The real LazyType asks an AI model on your Worker.</p>
-    </div>
-  </section>
-
-  <section class="wrap sec" id="learning" aria-labelledby="h-learn">
-    <header class="head">
-      <h2 id="h-learn">Fix it once.<br>It remembers.</h2>
-      <p>LazyType learns the typos you make, the words you want left alone and the phrases you use often. A typo it knows is underlined straight away, with no trip to the network.</p>
-    </header>
-    <div class="grid">
-      <figure class="tile seven times">
-        <div class="time">
-          <p>The first time</p>
-          <div class="input">Did you <span class="u s">recieve</span> it?</div>
-          <div class="mini"><s>recieve</s><span aria-hidden="true">&#8594;</span><b>receive</b></div>
-          <small>Your Worker checks the sentence. You accept the fix.</small>
-        </div>
-        <div class="time">
-          <p>Every time after</p>
-          <div class="input">I will <span class="u s">recieve</span> it soon.</div>
-          <div class="input phrase">Thanks for <span class="ghost">your help with this.</span><kbd>Tab</kbd></div>
-          <small>Known typos are marked instantly, and your own phrases come up as the next words.</small>
-        </div>
-      </figure>
-      <div class="tile five store">
-        <fieldset class="seg">
-          <legend>Where it is kept</legend>
-          <label><input type="radio" name="learn" id="learn-both" checked><span>Device and account</span></label>
-          <label><input type="radio" name="learn" id="learn-local"><span>This device</span></label>
-          <label><input type="radio" name="learn" id="learn-off"><span>Off</span></label>
-        </fieldset>
-        <div class="route" aria-hidden="true">
-          <div class="node on"><svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="16" rx="3"/><path d="M2 26h28"/></svg>This device</div>
-          <div class="wire"></div>
-          <div class="node far"><svg viewBox="0 0 32 32"><path d="M9.5 24a6 6 0 0 1-.6-12 8 8 0 0 1 15.3 2A5 5 0 0 1 23.5 24z"/></svg>Your Worker</div>
-          <div class="wire"></div>
-          <div class="node far"><svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="16" rx="3"/><path d="M2 26h28"/></svg>Next device</div>
-        </div>
-        <p class="say both">Kept here and on your own Worker, so your other browsers know it too. The account is your Worker. There is no sign-up.</p>
-        <p class="say local">Kept in this browser only. Nothing you teach it is copied to your Worker.</p>
-        <p class="say off">Nothing is learned from what you write.</p>
-        <p class="fine">Forget one word or everything, whenever you like.</p>
+    <div class="pop card" id="card" role="dialog" aria-label="Suggestion" hidden></div>
+    <div class="pop menu" id="menu" role="menu" aria-label="LazyType" hidden>
+      <button type="button" role="menuitem" data-do="fix"><svg class="ok" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6"/><path d="M4.3 7.2l1.8 1.8 3.6-4"/></svg>Fix all issues<kbd class="fine-only">Alt G</kbd></button>
+      <button type="button" role="menuitem" data-do="next" class="fine-only"><svg viewBox="0 0 14 14"><path d="M7 2v9M3.5 7.5 7 11l3.5-3.5"/></svg>Next issue<kbd>Alt N</kbd></button>
+      <hr>
+      <p id="menu-tone">Rewrite as</p>
+      <div role="group" aria-labelledby="menu-tone">
+        <button type="button" role="menuitemradio" data-tone="standard" aria-checked="false"><i></i>Standard</button>
+        <button type="button" role="menuitemradio" data-tone="professional" aria-checked="false"><i></i>Professional</button>
+        <button type="button" role="menuitemradio" data-tone="friendly" aria-checked="true"><i></i>Friendly</button>
+        <button type="button" role="menuitemradio" data-tone="casual" aria-checked="false"><i></i>Casual</button>
+        <button type="button" role="menuitemradio" data-tone="shorter" aria-checked="false"><i></i>Shorter</button>
       </div>
     </div>
-  </section>
+    <div class="toast" id="toast"><span role="status" id="toast-text"></span><button type="button" id="undo" hidden>Undo</button></div>
+  </div>
+  <div class="acts js-only" role="group" aria-label="Demo controls">
+    <button type="button" class="keys" id="demo-fix" data-do="fix"><span class="cap fine-only">Alt</span><span class="cap go"><span class="fine-only">G</span><span class="touch-only">Fix all</span></span><span class="do fine-only">Fix all</span></button>
+    <button type="button" class="keys" data-do="tones"><span class="cap fine-only">Alt</span><span class="cap"><span class="fine-only">R</span><span class="touch-only">Rewrite</span></span><span class="do fine-only">Rewrite it</span></button>
+  </div>
+  <p class="sr-only" id="demo-note">A local demo with a short word list and ready-made rewrites. Nothing you type here leaves this page. The real LazyType asks an AI model<span class="own"> on your Worker</span>.</p>
+</div></section>
 
-  <section class="wrap sec" aria-labelledby="h-face">
-    <div class="tile look">
-      <div class="look-face">
-        <button type="button" class="big-face" id="big-face" aria-label="Poke the LazyType face"><span class="face" data-face="200" style="--s:200px"><svg width="240" height="240" viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></span></button>
-      </div>
-      <div class="look-copy">
-        <h2 id="h-face">One look tells you.</h2>
-        <p>The face sits in the corner of your text box. It rests while you type, thinks while it checks, smiles when the text is clean and frowns when it is not.</p>
-        <div class="face-ctl" id="face-ctl" hidden>
-          <div class="chips" role="group" aria-label="Mood">
-            <button type="button" data-mood="sleepy" aria-pressed="false">You are typing</button><button type="button" data-mood="thinking" aria-pressed="false">Checking</button><button type="button" data-mood="happy" aria-pressed="false">All good</button><button type="button" data-mood="worried" aria-pressed="false">A few mistakes</button><button type="button" data-mood="grumpy" aria-pressed="false">A lot of mistakes</button>
-          </div>
-          <div class="swatches"><span id="sw-label">Accent color</span><div role="group" aria-labelledby="sw-label" id="swatches"></div></div>
-        </div>
-      </div>
-      <div class="look-modes">
-        <fieldset class="seg">
-          <legend>Too much? Turn it down.</legend>
-          <label><input type="radio" name="icon" id="icon-show" checked><span>Show</span></label>
-          <label><input type="radio" name="icon" id="icon-faint"><span>See-through</span></label>
-          <label><input type="radio" name="icon" id="icon-hide"><span>Hide</span></label>
-        </fieldset>
-        <div class="input modes" aria-hidden="true"><span>Running ten minutes late, start without me.</span><span class="face" data-face="30" style="--s:30px"><svg width="30" height="30" viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></span></div>
-        <p class="fine">It keeps clear of your text. Shortcuts and underlines work even when it is hidden.</p>
-      </div>
-    </div>
-  </section>
+<section class="page" id="learning" aria-labelledby="h-learn"><div class="fit">
+  <div class="copy"><h2 id="h-learn" data-in>Fix it once.<br>It remembers.</h2>
+    <p class="lead wide" data-in>Your typos, the words you want left alone and the phrases you use often.</p></div>
+  <div class="trip">
+    <div class="dev" id="dev-a"><p class="small">Today, this device</p><p class="say">Did you <span class="u s">recieve</span> it?</p><p class="swap"><s>recieve</s><span aria-hidden="true">&#8594;</span><b class="chip" id="chip-a">receive</b></p><p class="small wide">The AI checks it. You take the fix.</p></div>
+    <div class="carry" aria-hidden="true"><div class="dock" data-dock><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></div><b class="chip" id="parcel">receive</b></div>
+    <div class="dev" id="dev-b"><p class="small"><span class="v-both">Tomorrow, your other browser</span><span class="v-local">Tomorrow, this device</span><span class="v-off">Tomorrow</span></p><p class="say">I will <span class="u s" id="known">recieve</span> it soon.</p><p class="say wide thanks">Thanks for <span class="ghost">your help with this.</span></p><p class="small"><span class="v-both v-local">Marked at once, without asking the AI.</span><span class="v-off">Nothing is learned from what you write.</span></p></div>
+  </div>
+  <div class="kept"><fieldset class="seg"><legend class="sr-only">Where it is kept</legend>
+    <label><input type="radio" name="learn" id="learn-both" checked><span>All browsers</span></label><label><input type="radio" name="learn" id="learn-local"><span>This device</span></label><label><input type="radio" name="learn" id="learn-off"><span>Off</span></label></fieldset>
+    <p class="small wide"><span class="v-both"><span class="own">Kept here and on your own Worker.</span><span class="acc">Kept here and in your account, for your other browsers.</span></span><span class="v-local">Kept in this browser only.</span><span class="v-off">Nothing is kept.</span> Forget one word or everything, whenever you like.</p></div>
+</div></section>
 
-  <section class="wrap sec" id="platforms" aria-labelledby="h-plat">
-    <header class="head">
-      <h2 id="h-plat">Every app,<br>not only the browser.</h2>
-      <p>The browser extension marks mistakes as you type. On the desktop, select text anywhere and press a hotkey. On Android, tap a bubble or use the keyboard.</p>
-    </header>
-    <div class="grid">
-      <figure class="tile seven desk">
-        <div class="desk-art" role="img" aria-label="A desktop notes app with a sentence selected and the LazyType menu open at the pointer">
-          <div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Notes</span></div>
-            <div class="note-body"><b>Friday</b><span class="sel">me and Priya is meeting the printer at 4</span><span class="dim">Bring the samples</span></div></div>
-          <div class="pop menu">
-            <div class="clip"><span>Cut</span><span>Copy</span><span>Paste</span></div><hr>
-            <span class="mi hot"><svg class="ok" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6"/><path d="M4.3 7.2l1.8 1.8 3.6-4"/></svg>Fix all issues</span>
-            <span class="mi"><svg class="ai" viewBox="0 0 12 12"><path d="M6 0l1.4 3.6L11 5 7.4 6.4 6 10 4.6 6.4 1 5l3.6-1.4z"/><circle cx="10.5" cy="10.5" r="1.2"/></svg>Rewrite</span>
-          </div>
-        </div>
-        <figcaption><h3>Desktop</h3><p>On Linux, <kbd>Ctrl</kbd> <kbd>A</kbd> opens the menu by itself, and <kbd>Alt</kbd> <kbd>G</kbd> opens it for any selection. The fix replaces the selection, and your clipboard comes back a moment later.</p></figcaption>
-      </figure>
-      <figure class="tile five droid">
-        <div class="droid-art" role="img" aria-label="An Android phone with a chat open, the LazyType bubble beside the message box and the keyboard with a fix key">
-          <div class="phone">
-            <div class="msg them">Are you close?</div>
-            <div class="compose"><span>on my way, be their in 5</span><b>L</b></div>
-            <div class="keys"><div class="strip"><b><svg viewBox="0 0 20 20"><path d="m3 14 4-10h1l4 10M4.5 10.5h6M11 15l2.5 2.5L18 12"/></svg></b><span>there</span><span>their</span><span>here</span></div>
-              <p><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></p><p><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></p><p><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span></p></div>
-          </div>
-        </div>
-        <figcaption><h3>Android</h3><p>A bubble next to the text field in any app, or a full keyboard with a fix key built in.</p></figcaption>
-      </figure>
-    </div>
-    <table class="plats">
-      <caption>Where it runs today</caption>
-      <thead><tr><th scope="col">Platform</th><th scope="col">What you get</th><th scope="col">Status</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Chrome, Edge, Brave</th><td>Live underlines, cards, menu, next words, Google Docs</td><td><span class="st ok">Ready</span></td></tr>
-        <tr><th scope="row">Linux</th><td>Hotkey menu in desktop apps, but not in terminals, code editors or password managers. Also an as-you-type input engine</td><td><span class="st ok">Ready on X11</span></td></tr>
-        <tr><th scope="row">Firefox</th><td>The same extension, built for Firefox</td><td><span class="st">Beta, not yet tested in daily use</span></td></tr>
-        <tr><th scope="row">Windows, macOS</th><td>Hotkey menu in any app</td><td><span class="st">Beta, not yet tested on real machines</span></td></tr>
-        <tr><th scope="row">Android</th><td>Bubble app, a keyboard, or a fix entry in the text selection menu</td><td><span class="st">Beta, not yet tested on real phones</span></td></tr>
-      </tbody>
-    </table>
-  </section>
+<section class="page" id="him" aria-labelledby="h-him"><div class="fit">
+  <div class="copy"><h2 id="h-him" data-in>One look <br class="wide"><br class="tiny">tells you.</h2><p class="lead wide" data-in>He sits in the corner of your text box and stays off your words.</p><p class="lead wide warn" data-in>Do not poke him.</p></div>
+  <div class="dock" data-dock><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></div>
+  <p class="small hint narrow">Do not poke him.</p>
+  <div class="wear js-only" id="face-ctl">
+    <div class="moods" role="group" aria-label="Mood"><button type="button" data-mood="sleepy" aria-pressed="false">Typing</button><button type="button" data-mood="thinking" aria-pressed="false">Checking</button><button type="button" data-mood="happy" aria-pressed="true">Clean</button><button type="button" data-mood="worried" aria-pressed="false">Typos</button><button type="button" data-mood="grumpy" aria-pressed="false">Messy</button></div>
+    <div class="swatches" role="group" aria-label="Accent color" id="swatches"></div>
+  </div>
+</div></section>
 
-  <section class="wrap sec privacy" id="privacy" aria-labelledby="h-priv">
-    <h2 id="h-priv">Your words stay yours.</h2>
-    <p class="big">Your text goes from your text box to a Cloudflare Worker on your own account, and back. Only your token opens it.</p>
-    <ol class="path">
-      <li><span class="p-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="3" y="8" width="26" height="16" rx="4"/><path d="M8 13v6M12 16h9"/></svg></span><h3>Your text box</h3><p>The sentence you are writing. Fields for passwords, cards and codes are skipped, and card numbers and IBANs in your text are hidden before it is sent.</p></li>
-      <li><span class="p-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M9.5 24a6 6 0 0 1-.6-12 8 8 0 0 1 15.3 2A5 5 0 0 1 23.5 24z"/></svg></span><h3>Your Worker</h3><p>Runs the AI model on Cloudflare Workers AI. No OpenAI or Google key. What you say to the face goes there too, and the last 20 lines of that chat are kept on your device.</p></li>
-      <li><span class="p-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m7 17 6 6 12-14"/></svg></span><h3>The fix</h3><p>Compared with your text on your device and shown as underlines. A checked sentence is remembered there under a hash, with the corrected words.</p></li>
-    </ol>
-    <p class="quota"><b>10,000</b> <span>neurons a day are included in Cloudflare's free plan, enough for everyday writing. If you run out, LazyType tells you and leaves your text as it was.</span></p>
-    <p class="fine" style="margin-top: 28px">The game's leaderboard keeps three letters, your result, the day and a random number made on your device, scrambled. No name, no address.</p>
-  </section>
+<section class="page" id="platforms" aria-labelledby="h-plat"><div class="fit">
+  <h2 id="h-plat" data-in>Not only<br>in the browser.</h2>
+  <fieldset class="seg narrow"><legend class="sr-only">Show it in</legend><label><input type="radio" name="plat" id="on-chrome" checked><span>Chrome</span></label><label><input type="radio" name="plat" id="on-desktop"><span>Desktop</span></label><label><input type="radio" name="plat" id="on-android"><span>Android</span></label></fieldset>
+  <div class="trio">
+    <figure class="f-chrome" data-in><div class="art"><div class="win"><div class="bar" aria-hidden="true"><i></i><i></i><i></i><em>mail.example.com</em></div><p class="to"><span>Re</span>Friday&#8217;s numbers</p>
+      <p class="txt">Thanks, I <span class="u s" data-fix="received">recieved</span> it. <span class="u g" data-fix="Sam and I">Me and Sam</span> will look at it <span class="u s" data-fix="tomorrow">tommorow</span> and send you the rest.</p>
+      <button type="button" class="lt-btn" data-mend aria-label="Fix the message in the browser"><span class="dock" data-dock><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></span><span class="count">3</span></button></div></div>
+      <figcaption><b>Chrome, Edge, Brave</b><span class="st ok">Ready</span></figcaption></figure>
+    <figure class="f-desktop" data-in><div class="art"><span class="dock perch narrow" data-dock><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></span><div class="win"><div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>Notes</span></div>
+      <p class="txt"><b>Friday</b><br><span class="sel">me and Priya is meeting at 4</span><br><span class="dim">Bring the samples</span></p>
+      <div class="pop menu still" aria-hidden="true"><span class="mi hot"><svg class="ok" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6"/><path d="M4.3 7.2l1.8 1.8 3.6-4"/></svg>Fix all issues<kbd>Alt G</kbd></span><span class="mi"><svg class="ai" viewBox="0 0 12 12"><path d="M6 0l1.4 3.6L11 5 7.4 6.4 6 10 4.6 6.4 1 5l3.6-1.4z"/><circle cx="10.5" cy="10.5" r="1.2"/></svg>Rewrite</span></div></div></div>
+      <figcaption><b>Linux</b><span class="st ok"><span class="most">Ready on X11. Windows and macOS in beta</span><span class="tiny">X11 ready, others beta</span></span></figcaption></figure>
+    <figure class="f-android" data-in><div class="art"><div class="phone"><p class="who">Priya</p><p class="msg">Are you close?</p><div class="comp"><p>be <span class="u g" data-fix="there">their</span> in 5</p><button type="button" class="lt-btn" data-mend aria-label="Fix the message on the phone"><span class="dock" data-dock><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></span></button></div><div class="kb" aria-hidden="true"><p><i>q</i><i>w</i><i>e</i><i>r</i><i>t</i><i>y</i><i>u</i><i>i</i><i>o</i><i>p</i></p><p><i>a</i><i>s</i><i>d</i><i>f</i><i>g</i><i>h</i><i>j</i><i>k</i><i>l</i></p><p><i>z</i><i>x</i><i>c</i><i>v</i><i>b</i><i>n</i><i>m</i></p><p><i class="fn">Fix</i><i class="sp"></i><i class="fn">.</i></p></div></div></div>
+      <figcaption><b>Android</b><span class="st">Beta, not yet tested on real phones</span></figcaption></figure>
+  </div>
+</div></section>
 
-  <section class="wrap sec" id="setup" aria-labelledby="h-setup">
-    <header class="head">
-      <h2 id="h-setup">Getting LazyType</h2>
-      <p><strong>There is no public download yet.</strong> The code and the builds are in a private repository. If you have access, setup takes about ten minutes with a free Cloudflare account and Node.js.</p>
-    </header>
-    <div class="setup">
-      <ol class="steps">
-        <li><h3>Deploy your Worker</h3>
-          <p>Put your own <code>account_id</code> in <code>worker/wrangler.toml</code>, and the id that the first command prints. Use any long random string as the token, and note the <code>workers.dev</code> address.</p>
-<pre tabindex="0" aria-label="Commands to deploy the Worker"><code>cd worker
-npx wrangler kv namespace create lazytype-profile
-npx wrangler deploy
-npx wrangler secret put LG_TOKEN</code></pre></li>
-        <li><h3>Load the extension</h3>
-          <p>Open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked and pick the <code>chrome</code> folder.</p></li>
-        <li><h3>Connect the two</h3>
-          <p>In LazyType's settings, under Connection, open <b>Set up by hand</b> and paste your Worker address and token. Start typing in any text box.</p></li>
-      </ol>
-      <div class="tile short">
-        <h3>Shortcuts</h3>
-        <dl>
-          <div><dt>Fix all issues</dt><dd><kbd>Alt</kbd> <kbd>G</kbd></dd></div>
-          <div><dt>Rewrite in your tone</dt><dd><kbd>Alt</kbd> <kbd>R</kbd></dd></div>
-          <div><dt>Next issue</dt><dd><kbd>Alt</kbd> <kbd>N</kbd></dd></div>
-          <div><dt>Previous issue</dt><dd><kbd>Alt</kbd> <kbd>P</kbd></dd></div>
-          <div><dt>Open the menu</dt><dd><kbd>Alt</kbd> <kbd>M</kbd></dd></div>
-          <div><dt>Talk to the face</dt><dd><kbd>Alt</kbd> <kbd>T</kbd></dd></div>
-          <div><dt>Accept the next words</dt><dd><kbd>Tab</kbd></dd></div>
-        </dl>
-        <p class="fine">Change any Alt shortcut in Settings. Windows and macOS use <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> and <kbd>Cmd</kbd> <kbd>Option</kbd> <kbd>G</kbd> in the desktop app.</p>
-      </div>
-    </div>
-  </section>
+<section class="page" id="get" aria-labelledby="h-get"><div class="fit">
+  <h2 id="h-get" data-in>Your words<br>stay yours.</h2>
+  <ul class="facts" id="privacy"><li data-in><b><span class="own">Your own Cloudflare Worker</span><span class="acc">Your messages are not stored</span></b><span class="own">Your text goes there and back.</span><span class="acc">We keep your account details and the words it learns.</span></li><li data-in><b><span class="own">No sign-up with us</span><span class="acc">Free to use</span></b><span class="own">Free within Cloudflare&#8217;s daily limit.</span><span class="acc">With a small shared trial, or your own Cloudflare account.</span></li><li data-in><b>Passwords stay out</b><span>So do card and code fields.</span></li></ul>
+  <div class="go6" id="setup"><div class="dock" data-dock><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg></div>
+    <a class="cap go to-setup" href="setup.html">Set it up</a><button type="button" class="cap go to-share js-only" id="share"><span role="status" id="share-text">Send it to my computer</span></button>
+    <input class="url" id="share-url" readonly hidden aria-label="Address of the setup page">
+    <p class="small note" id="note"><span class="wide">No public download yet. <span class="own">With access to the code, a free Cloudflare account and Node.js it takes about ten minutes.</span><span class="acc">You need access to the code.</span></span><span class="narrow">No public download yet. You need access to the code.</span></p>
+    <nav class="more" aria-label="More" id="install-spot"><a class="narrow" href="setup.html">Setup</a><a class="narrow" href="shortcuts.html">Shortcuts</a><a class="narrow" href="privacy.html">Privacy</a></nav></div>
+</div></section>
 </main>
 
-<footer class="foot">
-  <div class="wrap">
-    <span class="brand"><svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#lt-face"/></svg>LazyType</span>
-    <p>A free, personal writing helper. This page has no tracking.</p>
-  </div>
-</footer>
+<button type="button" class="him js-only" id="him-btn" aria-label="Poke the mascot"><span></span><b class="count" id="him-count"></b></button>
+<nav class="dots" data-layer aria-label="Pages"><a href="#fix" aria-label="Fix it" aria-current="true"></a><a href="#try" aria-label="Try it"></a><a href="#learning" aria-label="It learns"></a><a href="#him" aria-label="Him"></a><a href="#platforms" aria-label="Everywhere"></a><a href="#get" aria-label="Get it"></a></nav>
 
-<script src="assets/face.js?v=2612231351" defer></script>
-<script src="assets/rules.js?v=2612231351" defer onerror="document.documentElement.classList.remove('js')"></script>
-<script src="assets/site.js?v=2612231351" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/face.js?v=2612231428" defer></script>
+<script src="assets/rules.js?v=2612231428" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/account.js?v=2612231428" defer></script>
+<script src="assets/pages.js?v=2612231428" defer></script>
+<script src="assets/site.js?v=2612231428" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>
