@@ -1,5 +1,5 @@
 // His speech bubble: one shape with its tail, grown out of him by springs. No styles or HTML are injected, so strict CSP is fine.
-// LazyBubble.mount(container, { face, color, theme, avoid }) -> { el, say(text, options), typing(), hide(), setColor(hex), destroy() }
+// LazyBubble.mount(container, { face, color, theme, avoid }) -> { el, shown, say(text, options), typing(), hide(), free(rect), setColor(hex), destroy() }
 //   theme: "amoled" | "dark" | "light", or a function that returns one. avoid: optional function that returns DOMRects to stay off.
 // say(text, { tone: "calm" | "happy" | "annoyed" | "angry" | "sleepy", level: 1 to 5 for angry, ms, side, actions }) -> false when no side has room.
 //   ms: how long it stays (0: until hide()). side "auto" never covers text or controls; a named side is taken as asked.
@@ -358,7 +358,8 @@ var LazyBubble = (() => {
     paint();
 
     return {
-      el, say, typing, hide,
+      el, say, typing, hide, free,
+      get shown() { return open; },
       setColor(hex) { color = hex; paint(); },
       destroy() {
         hide();

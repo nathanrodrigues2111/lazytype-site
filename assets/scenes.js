@@ -51,6 +51,7 @@
   }
 
   // A scene runs while it is on screen. rest() is where it can stop: off screen, in a hidden tab or paused.
+  const small = matchMedia("(max-width: 640px), (max-height: 480px)").matches;
   let held = false;
   const wakers = new Set(), wake = () => { for (const f of wakers) f(); };
   document.addEventListener("visibilitychange", wake);
@@ -68,7 +69,7 @@
       live = true;
       do { await rest(0); await play(rest); await rest(loop); } while (loop);
       setTimeout(() => { live = false; }, 6000); // plays again on a later visit
-    }, { threshold }).observe(root);
+    }, small ? { rootMargin: "-30% 0px -30% 0px" } : { threshold }).observe(root); // on a phone: when it is in the middle
   }
 
   const holds = [];
@@ -107,7 +108,8 @@
     const [first, again] = qa(".time"), mini = q(".mini", first), chip = q("b", mini), a = q(".input", first), b = q(".input", again), phrase = q(".phrase", again), kbd = q("kbd", phrase), ghost = q(".ghost", phrase);
     const route = q(".route"), nodes = qa(".node", route);
     const mark = (u) => { u.classList.remove("bare"); u.classList.add("new"); };
-    scene(q("#learning .grid"), async (rest) => {
+    const store = q(".store");
+    scene(small ? q(".times") : q("#learning .grid"), async (rest) => {
       const ua = q(".u", a), ub = q(".u", b);
       ua.textContent = "recieve"; ua.className = "u bare"; ub.className = "u bare";
       for (const x of [mini, phrase]) x.style.opacity = 0;
@@ -134,13 +136,15 @@
       press(kbd, 2);
       ghost.classList.add("taken");
       await rest(900);
-      if (q("#learn-both").checked) await travel(rest);
+      if (small) { /* its own scene, below */ }
+      else if (q("#learn-both").checked) await travel(rest);
       else if (q("#learn-local").checked) press(nodes[0], 3);
       await rest(2600);
       ghost.classList.remove("taken");
       ua.className = "u s"; ua.textContent = "recieve"; ub.className = "u s";
     }, { loop: 2500, threshold: .4 });
 
+    if (small) scene(store, async (rest) => { await rest(500); if (q("#learn-both").checked) await travel(rest); else if (q("#learn-local").checked) press(nodes[0], 3); }, { loop: 4200 });
     async function travel(rest) {
       const word = el("b", "parcel", "receive"), r = box(route), at = nodes.map((n) => { const s = box(q("svg", n)); return [s.left + s.width / 2 - r.left, s.top - r.top - 22]; });
       route.append(word);
@@ -220,6 +224,36 @@
       sel.classList.remove("done"); sel.textContent = wrong[0]; draft.textContent = wrong[1];
     }, { loop: 3000, threshold: .3 });
     hold(q(".desk-art", desk));
+  }
+
+  // Touch: every face looks where the page is going, or where the finger is, and one small face keeps you company between sections.
+  {
+    const all = typeof faces === "undefined" ? [] : [...faces], coarse = matchMedia("(pointer: coarse)").matches;
+    let was = scrollY, idle = 0;
+    if (coarse) addEventListener("scroll", () => {
+      const d = scrollY - was;
+      was = scrollY;
+      if (Math.abs(d) < 2) return;
+      for (const f of all) f.look(innerWidth * .5, d > 0 ? innerHeight * 1.4 : -innerHeight * .4);
+      clearTimeout(idle);
+      idle = setTimeout(() => { for (const f of all) f.look(innerWidth * .5, innerHeight * .5); }, 420);
+    }, { passive: true });
+    if (coarse && small && typeof LazyFace !== "undefined") {
+      const b = el("button", "buddy"), home = qa("#hero-face, #demo, .look"), seen = new Set();
+      b.type = "button"; b.setAttribute("aria-label", "Say hello to the LazyType face"); b.hidden = true;
+      document.body.append(b);
+      const f = LazyFace.mount(b, { size: 44 });
+      all.push(f);
+      b.onclick = () => { f.poke(); f.mood("happy"); setTimeout(() => f.mood("idle"), 1600); };
+      const io = new IntersectionObserver((es) => {
+        for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+        const show = !seen.size;
+        if (show === !b.hidden) return;
+        if (show) { b.hidden = false; move(b, { transform: "translateY(90px) rotate(-14deg)" }, {}, { duration: 900 }); f.mood("idle"); }
+        else b.animate([{}, { transform: "translateY(90px)" }], { duration: 220, easing: "ease-in" }).onfinish = () => { b.hidden = seen.size > 0; };
+      });
+      for (const x of home) io.observe(x); // he is never on screen twice
+    }
   }
 
   // Privacy: one sentence makes the round trip.

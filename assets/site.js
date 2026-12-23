@@ -26,7 +26,7 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
   const ta = $("line-text"), line = $("line"), box = $("live"), fix = $("line-fix"), low = $("cap-g");
   const { find, apply } = DemoRules, MESS = ta.value, NAME = low.innerHTML;
   const touch = matchMedia("(pointer: coarse)").matches;
-  let words = [], chars = [], falling = [], hits = [], frame = 0, last = 0, clean = false, editing = false, size = 1, pause, spots = null;
+  let words = [], chars = [], falling = [], hits = [], frame = 0, last = 0, clean = false, editing = false, size = 1, pause, spots = null, tilt = 0;
 
   const clampTo = (v, most) => Math.max(-most, Math.min(most, v));
   const parts = (cls, text) => { const s = document.createElement("span"); s.className = cls; if (text) s.textContent = text; return s; };
@@ -82,7 +82,7 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
   function tick(now) {
     let dt = Math.min((now - last) / 1000, .05), busy = false;
     last = now;
-    for (const w of words) w.goal = inWord(w) ? 0 : w.rest;
+    for (const w of words) w.goal = inWord(w) ? 0 : w.rest + tilt;
     for (; dt > 0; dt -= .008) {
       const h = Math.min(dt, .008);
       for (const w of words) {
@@ -243,6 +243,26 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
     });
     wake();
   }, { passive: true });
+  // A finger: letters jump away from where it lands, and the words lean with the phone where that needs no permission.
+  ta.addEventListener("pointerdown", (e) => {
+    if (still || e.pointerType === "mouse") return;
+    px = e.clientX;
+    const size = parseFloat(getComputedStyle(line).fontSize);
+    for (const c of chars) {
+      const r = c.el.getBoundingClientRect(), x = r.left + r.width / 2 - e.clientX, y = r.top + r.height / 2 - e.clientY, far = Math.hypot(x, y), near = 1 - far / (size * 1.6);
+      if (near <= 0) continue;
+      c.vx += x / (far || 1) * near * size * 5; c.vy -= near * size * 7; c.vr += (x > 0 ? 1 : -1) * near * 170;
+      c.rest = false; c.wait = 0;
+    }
+    for (const w of words) if (Math.abs(w.v) < 60) w.v += w.rest > 0 ? 36 : -36;
+    wake();
+  }, { passive: true });
+  if (!still && touch && typeof DeviceOrientationEvent !== "undefined" && !DeviceOrientationEvent.requestPermission) addEventListener("deviceorientation", (e) => {
+    const lean = clampTo((screen.orientation?.angle ? e.beta : e.gamma) ?? 0, 30) * .28;
+    if (Math.abs(lean - tilt) < .5 || scrollY > innerHeight) return; // only real movement wakes anything
+    tilt = lean;
+    wake();
+  });
   ta.addEventListener("click", (e) => {
     const w = over(e);
     if (!w) return;
@@ -454,7 +474,8 @@ const faces = [lineFace, demoFace, bigFace, fieldFace].filter(Boolean);
     card.hidden = false;
     const s = stage.getBoundingClientRect(), r = h.el.getClientRects()[0];
     card.style.left = `${Math.max(12, Math.min(r.left - s.left - 14, s.width - card.offsetWidth - 12))}px`;
-    card.style.top = `${r.bottom - s.top + 8}px`;
+    const below = r.bottom - s.top + 8, above = r.top - s.top - card.offsetHeight - 8;
+    card.style.top = `${below + card.offsetHeight > s.height - 66 && above > 0 ? above : below}px`; // never over the LazyType button
     pinned = kb;
     if (kb) chip.focus({ preventScroll: true });
   }
@@ -601,7 +622,7 @@ if (bigFace) {
   for (const [id, face] of [["hero-face", lineFace], ["big-face", bigFace]]) {
     const btn = $(id);
     let ready = false;
-    const reach = () => (extras ??= load("assets/bubble.js?v=2612230722").catch(() => {}).then(() => load("assets/game.js?v=2612230722"))).then(() => {
+    const reach = () => (extras ??= load("assets/bubble.js?v=2612230751").catch(() => {}).then(() => load("assets/game.js?v=2612230751"))).then(() => {
       if (ready) return;
       ready = true;
       face.handle = LazyGame.attach(face, { color: () => ink, button: btn, rest: () => (face === bigFace ? $("face-ctl").querySelector("[aria-pressed=true][data-mood]")?.dataset.mood : null) ?? "idle" });
@@ -644,6 +665,6 @@ if (bigFace) {
 // The rest of the page comes alive once someone scrolls to it, so the first screen does not pay for it.
 if (!still) addEventListener("scroll", () => {
   const s = document.createElement("script");
-  s.src = "assets/scenes.js?v=2612230722";
+  s.src = "assets/scenes.js?v=2612230751";
   document.head.append(s);
 }, { once: true, passive: true });

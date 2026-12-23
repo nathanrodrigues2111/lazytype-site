@@ -2,12 +2,18 @@
 // Angry him: poke the face often enough and he folds the page up and takes your mouse pointer. You fly it. Fix words to calm him
 // and he gives it back.
 // Happy him: once calmed he takes you flying. Later, stroke him for two seconds (or hold Enter) and he offers it again.
-// One self-contained file, no network, works under an extension page's CSP. Needs face.js; uses bubble.js when it is there.
+// Works under an extension page's CSP. Needs face.js; uses bubble.js when it is there. score.js (the music and his voice) and taunts.js
+// (what he says) sit in the same folder and are loaded from here; without them he plays in silence and says little.
 // LazyGame.attach(face, { color, button }) wires clicks and Enter on a LazyFace: he gets angrier, says so, cools down, then snaps.
 //   color: () => "#rrggbb", his colour now. button: what to click, else the nearest button or the face's parent.
 //   rest: () => the mood he goes back to after being stroked, "idle" when left out. Returns { hit() }.
 // LazyGame.open({ color, from, done, fly }) starts one straight away. done({ won }) runs when it is closed. LazyGame.now: the running game.
 var LazyGame = (() => {
+  if (typeof document !== "undefined" && document.currentScript?.src) for (const file of ["score.js", "taunts.js"]) {
+    const s = document.createElement("script");
+    s.src = document.currentScript.src.replace(/game\.js/, file);
+    document.head.append(s);
+  }
   const FONT = '-apple-system, "Segoe UI Variable Display", Inter, system-ui, "Segoe UI", Roboto, sans-serif';
   const BEST = "lazytype-game-calm", SCORE = "lazytype-game-best"; // the round and seconds, and the score in the air
   const stored = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }; // storage can be blocked
@@ -34,12 +40,12 @@ var LazyGame = (() => {
       .lg-say { position: fixed; z-index: 2147483000; left: 0; top: 0; padding: 9px 14px; border-radius: 12px; background: #f5f5f7; color: #000; font: 600 15px/1.3 ${FONT};
         box-shadow: 0 6px 24px #0006; pointer-events: none; opacity: 0; transition: opacity .15s; white-space: nowrap; }
       .lg-say.on { opacity: 1; }
-      .lg { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: #f5f5f7;
+      .lg { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: #f5f5f7;
         font: 500 17px/1.45 ${FONT}; letter-spacing: normal; text-align: center; -webkit-user-select: none; user-select: none; touch-action: none; overscroll-behavior: contain; -webkit-tap-highlight-color: transparent; }
       .lg::backdrop { background: none; }
       .lg canvas { position: absolute; inset: 0; width: 100%; height: 100%; outline: none; }
       .lg.taken canvas { cursor: none; }
-      .lg.taken.hand canvas { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='9' fill='none' stroke='%23000' stroke-width='5'/%3E%3Ccircle cx='14' cy='14' r='9' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E") 14 14, crosshair; } /* he has the arrow; moving the real one shows a ring, so the buttons can be reached */
+      .lg.taken.lg-hand > canvas { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Ccircle cx='18' cy='18' r='11' fill='none' stroke='%23000' stroke-width='5'/%3E%3Ccircle cx='18' cy='18' r='11' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='18' cy='18' r='2.5' fill='%23fff' stroke='%23000'/%3E%3C/svg%3E") 18 18, crosshair; }
       .lg-ui { position: absolute; inset: 0; opacity: 0; transition: opacity .2s; pointer-events: none; }
       .lg.on .lg-ui { opacity: 1; }
       .lg-hud { position: absolute; left: 0; right: 0; top: max(20px, env(safe-area-inset-top)); display: grid; justify-items: center; gap: 8px; font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; color: #b4b4bb; transition: opacity .2s; }
@@ -47,11 +53,19 @@ var LazyGame = (() => {
       .lg-score { font-size: clamp(40px, 10vmin, 72px); font-weight: 600; line-height: 1; letter-spacing: -.045em; color: #f5f5f7; }
       .lg-bar { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); display: flex; justify-content: space-between; }
       .lg-exit { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; font-size: 12px; color: #9a9aa2; }
-      .lg-exit small { font-size: 12px; }
-      @media (orientation: portrait) { .lg-exit { flex-direction: column; align-items: flex-end; gap: 10px; } }
+      .lg-exit small { font-size: 12px; transition: color .2s; } .lg-exit small.lit { color: #fff; }
+      @media (orientation: portrait), (max-width: 760px) { .lg-exit { flex-direction: column; align-items: flex-end; gap: 10px; } }
       .lg button.plain:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
-      .lg-voice { position: absolute; left: 20px; right: 20px; bottom: max(22px, env(safe-area-inset-bottom)); font-size: clamp(18px, 3.6vmin, 28px); font-weight: 600; line-height: 1.25; letter-spacing: -.025em; text-wrap: balance; opacity: 0; transition: opacity .2s; }
-      .lg-voice.on { opacity: 1; }
+      .lg-voice { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translate(-50%, 12px); display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: max-content; min-width: min(320px, 86vw); max-width: min(560px, calc(100% - 24px)); padding: 8px 18px 8px 10px;
+        border-radius: 16px; background: #000; box-shadow: 0 0 0 1px color-mix(in srgb, var(--mood, #888) 70%, #000), inset 0 1px 0 #ffffff24, 0 0 26px color-mix(in srgb, var(--mood, #888) 26%, transparent); font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; text-align: left; opacity: 0; transition: opacity .16s, transform .32s cubic-bezier(.3, 1.6, .5, 1); }
+      .lg-voice.on { opacity: 1; transform: translate(-50%, 0); }
+      .lg-voice canvas { position: static; width: 36px; height: 36px; flex: none; }
+      .lg-voice p { margin: 0; flex: 1; text-wrap: pretty; }
+      .lg-voice::after { content: ""; border: solid transparent; border-width: 6px 5px 0; border-top-color: currentColor; opacity: 0; align-self: flex-end; margin: 0 -6px 3px 0; }
+      .lg-voice.said::after { opacity: .8; animation: lg-more .9s steps(2) infinite; }
+      @keyframes lg-more { 50% { transform: translateY(3px); } }
+      .lg-voice.big { bottom: max(9%, 84px); min-width: min(620px, calc(100% - 24px)); max-width: min(720px, calc(100% - 24px)); padding: 16px 24px 16px 16px; gap: 18px; font-size: clamp(19px, 3.4vmin, 27px); border-radius: 22px; }
+      .lg-voice.big canvas { width: 64px; height: 64px; }
       .lg em { font-style: normal; visibility: hidden; }
       .lg button { all: unset; box-sizing: border-box; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; ${CAP.box} ${CAP.dark}
         height: 44px; min-width: 44px; padding: 0 15px; font: 600 15px/1 ${FONT}; color: #f5f5f7; white-space: nowrap; transition: transform .3s cubic-bezier(.3, 1.9, .5, 1), box-shadow .09s, filter .2s; }
@@ -70,13 +84,16 @@ var LazyGame = (() => {
       .lg-mid { position: absolute; left: 20px; right: 20px; bottom: max(9%, 84px); display: grid; justify-items: center; gap: 8px; text-shadow: 0 0 14px #000, 0 0 4px #000; }
       .lg-mid button { text-shadow: none; }
       .lg-mid b { font-size: clamp(34px, 8.6vmin, 80px); font-weight: 600; letter-spacing: -.045em; line-height: 1.08; text-wrap: balance; font-variant-numeric: tabular-nums; }
+      .lg-mid.under { bottom: 16px; } .lg-mid.under b { display: none; } .lg-mid.under .lg-row { margin-top: 4px; }
+      .lg-voice.big.up { bottom: 132px; }
       .lg-mid b.long { font-size: clamp(24px, 5.6vmin, 44px); }
       .lg-mid b, .lg-mid p { justify-self: stretch; }
       .lg-mid p { margin: 0; text-wrap: balance; color: #c7c7cd; }
       .lg-mid .lg-meter { width: min(420px, 76vw); height: 44px; }
       .lg-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 16px; }
       .lg-row:empty, .lg [hidden] { display: none; }
-      @media (max-height: 460px) { .lg-mid { bottom: 24px; gap: 4px; } .lg-row { margin-top: 8px; } .lg-mid button { min-height: 46px; } }`);
+      @media (max-width: 340px) { .lg-meter { width: 72px; } }
+      @media (max-height: 460px) { .lg-voice.big { bottom: 12px; padding: 8px 18px 8px 10px; font-size: 17px; border-radius: 16px; min-width: 300px; } .lg-voice.big canvas { width: 40px; height: 40px; } .lg-voice.big.up { bottom: 118px; } .lg-mid.under { bottom: 10px; } .lg-mid { bottom: 24px; gap: 4px; } .lg-row { margin-top: 8px; } .lg-mid button { min-height: 46px; } }`);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   }
 
@@ -130,26 +147,26 @@ var LazyGame = (() => {
   const DECOYS = ["the", "their", "which", "friend", "receive", "because", "weird", "until", "really", "don't", "address", "believe"];
   const WARNINGS = ["Warning: your pointer likes me more.", "Low on ink. And on luck.", "Unsaved changes: all of them.", "This page wants a word."];
   const VOICE = {
-    in: ["You like clicking. Fine. Give me that.", "Mine now. Let us see how it likes being poked."],
-    again: ["Again. I have all day.", "Take your time. I live here.", "That was quick."],
-    wind: ["Mind the draft.", "Is it windy in here?"], squeeze: ["Too wide.", "Let me close that."], blink: ["I need to rest my eyes."],
-    swap: ["Fixed that one for you.", "I corrected it."], warn: ["Read this. Carefully."], hold: ["Go on, then.", "After you."],
-    feint: ["Or maybe not.", "Changed my mind."], stand: ["No. Not yet."], slow: ["Playing safe. I noticed."],
-    decoy: ["That one was correct.", "There was nothing wrong with it."], cool: ["Hm. That is better.", "Less red. I noticed."],
-    win: ["Here. Be nice."], worse: ["Again. But worse."], bye: ["Leaving. Typical.", "Fine. Take it."],
+    wind: ["Winds of the left margin!", "Rise, draft! Rise!"], squeeze: ["Close, gates! CLOSE!", "Too wide. Let me fix that."], blink: ["Darkness... my old desk lamp.", "I rest my eyes. You do not."],
+    swap: ["I corrected that one. You are welcome.", "Behold, spelling! My darkest art."], warn: ["Read this scroll. Quickly.", "A notice! From management. Me."], hold: ["Go through, small one. I hold the gate.", "This gap is wide. You are welcome."],
+    feint: ["Fooled! That was the other trick.", "I changed my mind. Villains may."], stand: ["No. NO. I was not finished being angry!", "One last chapter. The LOUD one!"], worse: ["Again. But worse. For the both of us."], relapse: ["I take it back. All of it.", "We were friends! For an ENTIRE afternoon!"],
+    bye: ["Leaving. Typical.", "Fine. Take it."], cool: ["Hm. That is better."], win: [""],
   };
   const LAUGH = ["Ha. That was my fault.", "Worth it.", "I meant to do that.", "Ow. Again?"];
   const CLOSE = [[15, "Not even warm."], [35, "Barely."], [60, "Getting somewhere."], [80, "So close."], [101, "That one hurt."]];
 
   // World units: the pointer is about 36 long, he is 54 across. Everything is tuned in these and scaled to the screen.
   // His temper, 1 to 0, makes everything faster and twitchier. Every round is a notch harder.
-  const COL = 66, KEY = 54, SIZE = 54, STEP = 1 / 120, TELL = .55, TURN = .4; // TURN: how long a feint shows the wrong tell before the real one
-  const speedOf = (heat, round) => (190 + 40 * heat) * (1 + Math.min(round - 1, 6) * .04);
+  const COL = 66, KEY = 54, SIZE = 54, STEP = 1 / 120;
+  // Everything keeps to the beat: one column a bar. The tempo belongs to his mood and is the same as in score.js.
+  const BPM = { furious: 160, fuming: 152, annoyed: 140, calm: 128, stand: 164 }, PITCH = 345;
+  const rateOf = (round) => 1 + Math.min(round - 1, 6) * .03, speedOf = (mood, round) => PITCH / 240 * BPM[mood] * rateOf(round);
+  const flightBpm = (n) => 136 + Math.min(n, 50) * .7;
   const gravityOf = (heat) => 1420 + 260 * heat, flapOf = (heat) => -412 - 44 * heat;
   const gapOf = (round) => Math.max(160, 208 - (round - 1) * 9), swayOf = (round) => Math.min(30, (round - 1) * 8);
   // The flight is the easy one: no tricks, wide gaps, and it only speeds up as you go.
-  const flightGap = (n) => Math.max(170, 228 - n * 1.6), flightSpeed = (n) => Math.min(265, 186 + n * 2.3), flightPitch = (n) => 285 + Math.min(n, 30) * 1.6;
-  const PITCH = 318, SHUT = 140; // the narrowest a stack is ever slid to
+  const flightGap = (n) => Math.max(170, 228 - n * 1.6), flightSpeed = (n) => PITCH / 240 * flightBpm(n);
+  const SHUT = 140; // the narrowest a stack is ever slid to
   const COOL = { typo: 3.05, gap: .55 }, HEAT = { near: 1.5, left: 2.5, decoy: 6, safe: .7 }; // hundredths; safe: per second without fixing anything
   // His tricks, in the order he brings them in. Each starts with a tell in his eyes.
   const TRICKS = ["wind", "squeeze", "swap", "blink", "warn"];
@@ -168,12 +185,12 @@ var LazyGame = (() => {
     const dlg = make("dialog", "lg"), canvas = make("canvas"), ctx = canvas.getContext("2d");
     const ui = make("div", "lg-ui"), hud = make("div", "lg-hud"), meter = make("div", "lg-meter"), when = make("span"), bar = make("div", "lg-bar");
     const mid = make("div", "lg-mid"), title = make("b"), replay = make("div", "lg-meter"), note = make("p"), row = make("div", "lg-row");
-    const sound = make("button"), shut = make("button", "", "Let me out"), plain = make("button", "plain", "Close"), truth = make("small", "", matchMedia("(pointer: coarse)").matches ? "Hold to really leave" : "Esc really leaves"), exit = make("div", "lg-exit"), live = make("p"), voice = make("div", "lg-voice"), scoreEl = make("div", "lg-score");
+    const honest = matchMedia("(pointer: coarse)").matches ? "Hold to really leave" : "Esc twice really leaves";
+    const sound = make("button"), shut = make("button", "", "Let me out"), plain = make("button", "plain", "Close"), truth = make("small", "", honest), exit = make("div", "lg-exit"), live = make("p"), voice = make("div", "lg-voice"), words2 = make("p"), portrait = make("canvas"), scoreEl = make("div", "lg-score");
     dlg.setAttribute("aria-label", "The mascot's page: a small game");
     canvas.tabIndex = -1;
-    canvas.setAttribute("aria-label", "He has your mouse pointer. Press Space, Up, click or tap to fly. Fix typos to calm him down. Escape leaves.");
+    canvas.setAttribute("aria-label", "He has your mouse pointer. Press Space, Up, click or tap to fly. Fix typos to calm him down. Press Escape twice to leave.");
     canvas.setAttribute("role", "img");
-    sound.setAttribute("aria-pressed", "false");
     live.setAttribute("role", "status");
     live.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)";
     for (const e of [voice, title, note]) e.setAttribute("aria-hidden", "true"); // they are typed out; the status line has them whole
@@ -191,39 +208,53 @@ var LazyGame = (() => {
     hud.append(meter, when, scoreEl);
     bar.append(plain, sound, exit);
     mid.append(title, replay, note, row);
+    portrait.width = portrait.height = 128;
+    voice.append(portrait, words2);
     ui.append(hud, voice, mid, bar);
     dlg.append(canvas, ui, live);
     document.body.append(dlg);
 
     let k = 1, W = 0, H = 0, TOP = 0, LOW = 0, dpr = 1, rows = [], big = [], mind = "", decks = {}, warm = [], sprites = new Map(), eyes = new Map();
     let mode = "enter", t = 0, last = 0, acc = 0, frame = 0, clock = 0, veil = 0, paused = false, told = "", won = false, shake = 0, stop = 0, scroll = 0, cam = 0, plan;
-    let cols = [], words = [], bits = [], rings = [], acts = [], page = null, path = null, born = 0, fade = 1, typing = [], lit = "", replayed = 0, hot = 1, hover = null, queued = false;
-    let best = stored(BEST), top = +stored(SCORE) || 0, score = 0, passed = 0, run = 0, shield = 0, safe = 0, spoke = 0, shown = "";
-    let last2 = "", nextTrick = 0, lastTrick = "", tricks = 0, dark = 0, push = 1, strip = null, coolSaid = false, stood = false, idle = 0, slowSaid = false, longed = false, omen = null;
+    let cols = [], words = [], bits = [], rings = [], acts = [], page = null, path = null, born = 0, fade = 1, band = 0, slide = null, going = [], typing = [], lit = "", replayed = 0, hot = 1, hover = null, queued = false;
+    let best = stored(BEST), top = +stored(SCORE) || 0, score = 0, passed = 0, run = 0, shield = 0, safe = 0, spoke = 1e9, tries = stored("lazytype-game-tries") || 0, killer = "", lastDeath = "", away = false, peace = null, forgiven = false, shown = "";
+    let beat = -4, air = "furious", want = "furious", floating = false, tuned = 0, last2 = "", since2 = 0, gone2 = stored("lazytype-game-fled") || 0, nextTrick = 0, lastTrick = "", tricks = 0, dark = 0, push = 1, strip = null, coolSaid = false, stood = false, idle = 0, slowSaid = false, longed = false, omen = null;
     const G = { heat: 1, round: 1, time: 0, lock: false }; // lock: tests hold his temper still
     // You, a mouse pointer. turn: where it points, 0 is right. d: the tail, swinging on a spring. form: "" or "text" for a blink over a typo.
     const me = { x: 0, y: 0, py: 0, v: 0, a: 0, sq: 0, sv: 0, turn: REST, lit: 0, d: { x: 0, y: 0, vx: 0, vy: 0 }, text: 0, ghosts: [], next: 0, down: null };
     // His eyes: where they look, how far each is open, how bright. Springs, except where a trick takes over.
-    const eye = { x: 0, y: 0, l: 1, r: 1, glow: 0, mood: "meltdown", was: "meltdown", mix: 1, hop: 0, blink: 3, lean: 1, tint: rgb(RED) };
+    const eye = { x: 0, y: 0, l: 1, r: 1, glow: 0, mood: "meltdown", was: "meltdown", mix: 1, hop: 0, act: "", acting: 0, blink: 3, lean: 1, tint: rgb(RED) };
     if (!best?.round) best = null;
     const boxed = fly; // he starts in his box and goes back to it, instead of dropping in from above
     let R = 12, HALF = 16; // hit circle and half height of whoever is flying
 
     // sound: off until asked for, and quiet
-    let audio = null;
-    const beep = (f, to, len, type = "sine", vol = .05, wait = 0) => {
+    // On from the start: the player clicked to get here. Muting is remembered. Phones wait for a tap.
+    let audio = null, music = null, holding2 = false, muted = stored("lazytype-game-mute") === 1, tickers = 0;
+    const ding = (f, to, len, type = "sine", vol = .05, wait = 0) => music?.fx(f, to, len, type, vol, wait);
+    function tune() {
+      if (audio || muted || typeof LazyScore === "undefined" || typeof AudioContext === "undefined") return;
+      try {
+        audio = new AudioContext({ latencyHint: "interactive" });
+        master = audio.createGain();
+        master.gain.value = 0; master.gain.setTargetAtTime(.85, audio.currentTime, .02);
+        music = LazyScore.create(audio);
+        music.out.connect(master).connect(audio.destination);
+        tickers = setInterval(() => music?.tick(), 25);
+      } catch { audio = music = null; }
+    }
+    let master = null, ring = 0;
+    const tap = () => { if (audio?.state === "suspended" && !paused && !document.hidden) audio.resume(); };
+    function quiet(on, then) { // never a raw cut: down in a moment, then stop the clock
       if (!audio) return;
-      const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + wait;
-      o.type = type;
-      o.frequency.setValueAtTime(f, at);
-      o.frequency.exponentialRampToValueAtTime(to, at + len);
-      g.gain.setValueAtTime(.0001, at);
-      g.gain.exponentialRampToValueAtTime(vol, at + .008);
-      g.gain.exponentialRampToValueAtTime(.0001, at + len);
-      o.connect(g).connect(audio.destination);
-      o.start(at);
-      o.stop(at + len);
-    };
+      const now = audio.currentTime;
+      clearTimeout(quiet.t);
+      master.gain.cancelScheduledValues(now);
+      if (on) { master.gain.setTargetAtTime(0, now, .018); quiet.t = setTimeout(() => { audio?.suspend(); then?.(); }, 90); } else { audio.resume(); master.gain.setTargetAtTime(.85, now, .03); }
+    }
+    function silence() { const a = audio; clearInterval(tickers); if (a) { master.gain.cancelScheduledValues(a.currentTime); master.gain.setTargetAtTime(0, a.currentTime, .03); setTimeout(() => a.close(), 220); } audio = music = null; }
+    const buzz = (ms) => { if (!calm && !muted && coarse) navigator.vibrate?.(ms); };
+    const coarse = matchMedia("(pointer: coarse)").matches;
 
     // Drawn once at screen size, then only copied.
     function bitmap(w, h, paint, scale = k * dpr) {
@@ -284,8 +315,31 @@ var LazyGame = (() => {
       return all;
     }
     const size = () => Math.min(W * 1.2, H * 1.25);
-    const moodNow = () => (G.heat > .72 ? "furious" : G.heat > .46 ? "fuming" : G.heat > .22 ? "annoyed" : G.heat > 0 ? "idle" : "happy");
-    const colorNow = () => (fly ? hex : G.heat > .46 ? RED : G.heat > .22 ? ORANGE : hex);
+    const STEPS = [["furious", .72], ["fuming", .46], ["annoyed", .22], ["calm", 0]];
+    const FACES = { furious: "furious", fuming: "fuming", annoyed: "annoyed", calm: "idle", stand: "fuming" };
+    const airNow = () => { // which mood his temper asks for; leaving the present one takes a little more than reaching it
+      if (stood) return "stand";
+      const at = STEPS.findIndex(([m]) => m === air), i = STEPS.findIndex(([, min]) => G.heat > min);
+      if (at < 0) return STEPS[i][0];
+      return i > at && G.heat > STEPS[at][1] - .025 || i < at && G.heat < STEPS[i][1] + .025 ? air : STEPS[i][0];
+    };
+    const moodNow = () => FACES[air];
+    const colorNow = () => (fly || peace && forgiven ? hex : air === "annoyed" ? ORANGE : air === "calm" ? hex : RED);
+    function keepTime(h, bpm) { // his clock and the music's are the same clock: small differences are walked off, never jumped
+      const real = music?.position?.(), off = real === null || real === undefined || holding2 ? 0 : real - beat;
+      tuned = clamp(off * .7, -.045, .045) + (Math.abs(off) > .25 ? Math.sign(off) * .07 : 0);
+      if (Math.abs(off) > 1.5) { music.play(fly ? "flight" : air, beat); tuned = 0; } // only after the whole page stood still
+      const before = beat;
+      beat += h * bpm / 60 * (1 + tuned);
+      const bar = (b) => Math.floor(b / 4);
+      if (!fly && !G.lock) {
+        const next = airNow();
+        if (next !== want && 4 - ((beat % 4) + 4) % 4 > .4) { want = next; music?.mood(want); } // told early enough for the music to turn on the same bar
+      }
+      if (bar(beat) !== bar(before) && want !== air && !fly) { air = want; feel(moodNow()); if (air === "calm" || air === "annoyed" && !coolSaid) { coolSaid = true; nag("calmer"); } }
+      return 1 + tuned;
+    }
+    const pulse = () => (calm || mode !== "play" || beat < 0 ? 0 : Math.exp(-7 * (((beat % 1) + 1) % 1)));
     const hide = () => dlg.classList.toggle("lg-keys", keys) | dlg.classList.toggle("taken", !paused && mode !== "over" && mode !== "won" && mode !== "fall"); // the real pointer is only away while he has it
     function feel(mood) {
       if (mood === eye.mood) return;
@@ -293,12 +347,12 @@ var LazyGame = (() => {
     }
 
     function resize() {
-      const w = innerWidth, h = innerHeight, was = H, wide = W;
+      const w = innerWidth, h = dlg.clientHeight || innerHeight, was = H, wide = W;
       dpr = Math.min(devicePixelRatio || 1, 2);
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       k = Math.min(h / 600, w / 420);
       W = w / k; H = h / k;
-      TOP = (h > w ? 88 : 64) / k; LOW = (h < 460 ? 46 : 62) / k; // the lines of type at the top and bottom keep their own room
+      TOP = (h > w ? 88 : 64) / k; LOW = 66 / k; // the lines of type at the top and bottom keep their own room
       sprites = new Map(); eyes = new Map();
       settleIn();
       if (was && was !== H) {
@@ -315,6 +369,8 @@ var LazyGame = (() => {
     }
 
     function clear() {
+      slide = me.down && !calm ? { x: me.down.x - me.x, y: me.down.y - H * .45, a: me.down.a - REST, t: 0 } : null; // it gets up and hurries back to its place
+      going = calm ? [] : cols.filter((c) => !c.gone); // the old stacks slide out instead of vanishing
       cols = []; words = []; bits = bits.filter((b) => b.key); rings = []; acts = []; strip = null;
       fade = 1;
       score = passed = run = shield = safe = idle = 0;
@@ -323,7 +379,8 @@ var LazyGame = (() => {
       nextTrick = 2.4; tricks = 0; dark = 0; push = 1; coolSaid = stood = slowSaid = longed = false; omen = null;
       Object.assign(G, { heat: 1, time: 0 });
       Object.assign(me, { y: H * .45, py: H * .45, v: 0, a: 0, lit: 0, text: 0, ghosts: [], down: null });
-      plan = { x: me.x + 440, y: H / 2, n: 0 };
+      plan = { x: me.x + PITCH - COL / 2, y: H / 2, n: 0 }; // passes on the drop
+      beat = -4; air = want = "furious"; floating = fly;
       if (!fly) feel("furious");
       hud.style.opacity = "";
       show();
@@ -333,29 +390,60 @@ var LazyGame = (() => {
       const s = `Round ${G.round} \u00b7 ${Math.floor(G.time)} s`;
       if (s !== shown) when.textContent = shown = s;
     }
-    // Lines are typed out. What is still to come keeps its place, so nothing moves while it is written.
-    function type(el, text, pace = 46) {
+    // Lines are typed out, with a blip of his voice for every other letter and a breath at every full stop.
+    // What is still to come keeps its place, so nothing moves while it is written.
+    function type(el, text, pace = 46, loud = false) {
       typing = typing.filter((q) => q.el !== el);
-      if (calm) { el.textContent = text; return; }
+      if (calm) { el.textContent = text; if (loud) voice.classList.add("said"); return; }
       const a = make("span"), b = make("em", "", text);
       el.replaceChildren(a, b);
-      typing.push({ el, a, b, text, n: 0, pace });
+      typing.push({ el, a, b, text, n: 0, pace, loud, wait: 0 });
     }
     function write(dt) {
       typing = typing.filter((q) => {
-        q.n += dt * q.pace;
-        const n = Math.floor(q.n);
-        q.a.textContent = q.text.slice(0, n); q.b.textContent = q.text.slice(n);
-        return n < q.text.length;
+        q.wait -= dt;
+        while (q.wait <= 0 && q.n < q.text.length) {
+          const ch = q.text[q.n++];
+          q.wait += 1 / q.pace + (!q.loud ? 0 : ch === "," ? .13 : ".!?".includes(ch) ? (q.text[q.n] === "." || q.text[q.n - 2] === "." ? .16 : .24) : 0);
+          if (q.loud && q.n % 2 && /\w/.test(ch)) music?.blip(ch, fly || forgiven ? "happy" : air, q.text.endsWith("?") && q.n > q.text.length - 8 ? 5 : 0);
+        }
+        q.a.textContent = q.text.slice(0, q.n); q.b.textContent = q.text.slice(q.n);
+        if (q.n < q.text.length) return true;
+        if (q.loud) voice.classList.add("said");
+        return false;
       });
     }
-    function speak(kind, ms = 2100) {
-      const text = pick(VOICE[kind]);
-      type(voice, text);
-      voice.style.color = G.heat > .46 ? "#ff9a94" : INK;
+    const finish = () => { const q = typing.find((q) => q.loud); if (!q) return false; q.n = q.text.length; q.wait = 0; write(0); return true; }; // a press shows the whole line
+    let showing = "";
+    function utter(text, ms = 2600, big = false) {
+      const mood = fly || forgiven ? "happy" : eye.mood === "happy" ? "happy" : FACES[air];
+      if (showing !== mood) { showing = mood; const c = portrait.getContext("2d"); c.clearRect(0, 0, 128, 128); LazyFace.drawPose(c, 64, 64, 122, { color: mood === "annoyed" ? ORANGE : hex, mood }); }
+      voice.classList.remove("said");
+      voice.classList.toggle("big", big); voice.classList.remove("up");
+      type(words2, text, { furious: 58, fuming: 50, annoyed: 42, idle: 32, happy: 34 }[mood] ?? 46, true);
       voice.classList.add("on");
       live.textContent = text;
-      spoke = clock + ms / 1000;
+      spoke = clock + ms / 1000 + (calm ? .6 : text.length / 46);
+      lastWords = clock;
+    }
+    const facts = (more) => ({ n: tries, s: Math.max(1, Math.round(G.time)), k: killer, c: Math.max(pokes, 3), r: G.round, p: Math.round((1 - G.heat) * 100), ...more });
+    const line = (kind, more) => (typeof LazyTaunts === "undefined" ? null : LazyTaunts.pick(kind, facts(more)));
+    function comment(kind, ms, big) { const text = line(kind); if (text) utter(text, ms, big); }
+    function speak(kind, ms = 2100) { const text = pick(VOICE[kind]); utter(text, ms); }
+    // While he is angry he never shuts up. What just happened goes first; a tell that needs reading keeps him quiet.
+    let topic = null, lastWords = 0;
+    const nag = (kind, now) => { if (!topic || now) topic = { kind, at: clock }; };
+    function chatter() {
+      if (fly || mode !== "play" || telling()) return;
+      const since = clock - lastWords, gap = { furious: 3.6, fuming: 4.4, annoyed: 5.6, calm: 7, stand: 3.4 }[air];
+      if (topic && clock - topic.at > 2.5) topic = null; // too late to be funny
+      if (since < (topic ? gap * .6 : gap) || !(((beat % 1) + 1) % 1 < .1)) return;
+      const kind = topic?.kind ?? (G.time > 38 && Math.random() < .5 ? "long" : idle > 2.4 ? "hover" : me.y < H * .22 ? "high" : me.y > H * .76 ? "low" : air === "calm" ? (Math.random() < .5 ? "guide" : "calmer") : null);
+      topic = null;
+      if (!kind) return void (since > gap + 1.6 && comment("filler"));
+      if (kind === "guide") { const c = cols.find((c) => !c.done && eta(c) > .5); return void (c && utter(c.mid < me.y - 40 ? "Upward, small one. The gap is high." : c.mid > me.y + 40 ? "Lower. The next gap rests below." : "Straight on. You have this.", 1600)); }
+      if (VOICE[kind]) speak(kind, 1900); else comment(kind, 1900);
+      eye.act = { high: "roll", low: "roll", hover: "squint", near: "squint", decoy: "laugh", missed: "laugh", long: "squint" }[kind] ?? "laugh"; eye.acting = .7;
     }
 
     // ---- his thoughts, behind everything ----
@@ -365,7 +453,7 @@ var LazyGame = (() => {
       furious: ["#36100d", 800, 27, -1.2, .034], fuming: ["#32110c", 700, 25, -.6, .018], annoyed: ["#2e1f0c", 500, 25, 0, .006],
       calm: ["#18222e", 400, 26, 1.1, 0], sleepy: ["#1b2336", 400, 26, 1.4, 0], dreamy: ["#2a2140", 400, 28, 1.8, .01], happy: [`rgb(${mixed([10, 14, 20], rgb(hex), .3).join()})`, 500, 27, .3, 0], stand: ["", 600, 26, 0, .012] };
     const late = [22, 23, 0, 1, 2, 3, 4, 5].includes(new Date().getHours());
-    const nowMind = () => (fly && passed > 26 ? "dreamy" : fly && passed > (late ? 3 : 12) ? "sleepy" : fly || ["win", "shrink"].includes(mode) ? "happy" : stood ? "stand" : G.heat > .72 ? "furious" : G.heat > .46 ? "fuming" : G.heat > .22 ? "annoyed" : "calm");
+    const nowMind = () => (fly && passed > 26 ? "dreamy" : fly && passed > (late ? 3 : 12) ? "sleepy" : fly || forgiven || mode === "shrink" ? "happy" : air);
     const told2 = (text, w = "") => text.replaceAll("{n}", Math.max(pokes, 3)).replaceAll("{w}", w);
     function thought() { // no line twice until all have been used
       const deck = (decks[mind] ??= []);
@@ -462,8 +550,8 @@ var LazyGame = (() => {
     // counted at his worst temper, so anything he does stays possible.
     function extend() {
       while (plan.x < W + 80) {
-        const n = plan.n++, gap = fly ? flightGap(n) : gapOf(G.round), sway = calm || fly ? 0 : swayOf(G.round), pitch = fly ? flightPitch(n) : PITCH;
-        const reach = Math.min(fly ? 110 + n * 5 : 150 + n * 6, (pitch - COL - 40) / (fly ? flightSpeed(n) : speedOf(1, G.round)) * 250) - sway;
+        const n = plan.n++, gap = fly ? flightGap(n) : gapOf(G.round), sway = calm || fly ? 0 : swayOf(G.round), pitch = PITCH;
+        const reach = Math.min(fly ? 110 + n * 5 : 150 + n * 6, (pitch - COL - 40) / (fly ? flightSpeed(n) : speedOf("stand", G.round)) * 250) - sway;
         const lo = gap / 2 + sway + TOP, hi = Math.max(lo, H - gap / 2 - sway - LOW), turn = fly ? rand(-reach, reach) : (Math.random() < .5 ? -1 : 1) * reach * rand(.45, 1);
         let y = clamp(plan.y + turn, lo, hi);
         if (!fly && Math.abs(y - plan.y) < reach * .35) y = clamp(plan.y - turn, lo, hi); // no resting on the edge: he wants you to move
@@ -471,7 +559,7 @@ var LazyGame = (() => {
         if (n > 0 && Math.random() < (fly ? .72 : .92)) { // a word between two columns; his are on the dangerous line, just off the way through
           const lie = !fly && Math.random() < Math.min(.4, .1 + G.round * .06), [bad, good] = lie ? [pick(DECOYS)] : pick(TYPOS);
           const off = fly ? rand(-58, 58) : (Math.random() < .5 ? -1 : 1) * rand(38, 74);
-          words.push({ x: plan.x - pitch / 2 + COL / 2, y: clamp((plan.y + y) / 2 + off, TOP + 24, H - LOW - 24), bad, good, lie, t: rand(0, 6), w: 0, fixed: 0, flip: 1 });
+          words.push({ x: plan.x - pitch / 2 + COL / 2, y: clamp((plan.y + y) / 2 + off, TOP + 24, H - LOW - 24), bad, good, lie, seen: plan.x < W ? 0 : 1, t: rand(0, 6), w: 0, fixed: 0, flip: 1 });
         }
         plan.y = y;
         plan.x += pitch;
@@ -485,7 +573,7 @@ var LazyGame = (() => {
     }
 
     // ---- what he does to you ----
-    const eta = (o) => (o.x - me.x - R) / speedOf(G.heat, G.round); // seconds until something reaches you
+    const eta = (o) => (o.x - me.x - R) / speedOf(air, G.round); // seconds until something reaches you
     const nextCol = () => cols.find((c) => c.x + COL > me.x - R);
     // Could you still get through c, starting to react in a quarter of a second, if it took this long to arrive?
     const makes = (c, time, gap = c.gap) => Math.abs(me.y - c.mid) - gap / 2 + 30 + c.sway < Math.max(0, time - .25) * 230;
@@ -494,7 +582,7 @@ var LazyGame = (() => {
     const FAIR = {
       wind(w) {
         const c = nextCol(), dir = Math.random() < .65 ? 1 : -1, shutting = acts.find((q) => q.kind === "squeeze");
-        return c && !doing("wind") && !(shutting && dir > 0) && makes(c, eta(c) / 1.35) && { dir, len: 1.1 };
+        return c && !doing("wind") && !(shutting && dir > 0) && makes(c, eta(c) / 1.35) && { dir, len: 1.2 };
       },
       squeeze(w) { const need = w + .45 + (doing("wind") ? .35 : 0), c = cols.find((x) => eta(x) > need && eta(x) < need + 1 && !x.shut); return c && { c, len: .35 }; },
       swap(w) { const o = words.find((x) => !x.lie && !x.fixed && x.x < W - 10 && eta(x) > w + .5 && eta(x) < w + 1.2); return o && Math.random() < .4 && { o, len: .3 }; },
@@ -507,31 +595,30 @@ var LazyGame = (() => {
       if (omen) { known.unshift(omen); omen = null; } // he wrote it down a moment ago
       if (G.heat < .3 && !stood && Math.random() < .35) known.unshift("hold");
       // A feint shows one tell, then turns into another. The real tell still comes in time to be read.
-      const sly = !calm && tricks > 2 && known.length > 1 && Math.random() < .16 + G.round * .06, w = sly ? TURN + .4 : TELL;
+      const sly = !calm && tricks > 2 && known.length > 1 && Math.random() < .16 + G.round * .06, half = 30 / (BPM[air] * rateOf(G.round)), tell = Math.ceil(.5 / half) * half, turn = Math.ceil(.36 / half) * half, w = sly ? turn + tell - (tell > .56 ? half : 0) : tell; // a feint shows the wrong tell first
       let it;
       const kind = known.find((x) => (it = FAIR[x](w)));
-      if (!kind) { nextTrick = .15; return; }
+      if (!kind) { nextTrick = .05; return; }
       const mask = sly && kind !== "hold" ? pick(TRICKS.slice(0, 4).filter((x) => x !== kind)) : null;
       lastTrick = kind;
-      acts.push({ kind, mask, wait: mask ? TURN + .4 : TELL, t: 0, dir: 1, ...it });
+      acts.push({ kind, mask, turn: mask ? turn : 0, wait: mask ? w : tell, t: 0, dir: 1, ...it });
       tricks++;
-      if (tricks < 5 || Math.random() < .35) speak(mask ? "feint" : kind, 1500);
-      const f = { wind: 150, squeeze: 110, swap: 420, blink: 90, warn: 240, hold: 330 }[kind];
-      beep(f, f * (kind === "hold" ? 1.3 : .8), .25);
+      if (clock - lastWords > 2 && (tricks < 5 || Math.random() < .35)) speak(mask ? "feint" : kind, 1300);
+      music?.cue(kind);
       if (Math.random() < .3) { omen = pick(known.filter((x) => x !== "hold")); remark(omen); }
       // The next one may start while this one still runs: the eyes are free again once its tell is over.
       nextTrick = acts.at(-1).wait + (stood ? .25 : .5 + (1 - G.heat) * 1.1) / (1 + (G.round - 1) * .1) * rand(.8, 1.3);
     }
     const telling = () => acts.find((q) => q.t < q.wait);
     function mischief(h) {
-      if ((nextTrick -= h) <= 0 && acts.length < 2 && !telling()) scheme();
+      if ((nextTrick -= h) <= 0 && acts.length < 2 && !telling() && beat > 0 && ((beat * 2) % 1) < .12) scheme();
       push = 1; dark = 0;
       for (const q of acts) {
         q.t += h;
         const tell = q.t < q.wait, p = clamp((q.t - q.wait) / q.len, 0, 1);
         if (q.o) q.o.eyed = tell && !q.mask;
         if (tell) continue;
-        if (q.kind === "wind") push = 1 + q.dir * (q.dir > 0 ? .35 : .4) * Math.sin(p * Math.PI);
+        if (q.kind === "wind") push = 1 + q.dir * .36 * Math.sin(p * Math.PI * 2);
         if (q.kind === "squeeze" || q.kind === "hold") {
           q.from ??= q.c.gap;
           q.c.shut = true;
@@ -542,7 +629,8 @@ var LazyGame = (() => {
         if (q.kind === "warn" && !q.said) { q.said = true; strip = { text: pick(WARNINGS), t: 0 }; }
         if (p === 1) { q.over = true; if (q.o) q.o.flip = 1; }
       }
-      for (const c of cols) c.warn = acts.some((q) => q.kind === "squeeze" && q.c === c && q.t > (q.mask ? TURN : 0) && !q.over);
+      music?.dark(dark > .3);
+      for (const c of cols) c.warn = acts.some((q) => q.kind === "squeeze" && q.c === c && q.t > q.turn && !q.over);
       acts = acts.filter((q) => !q.over);
     }
     // Where his eyes go. A tell is always the same, so he can be read.
@@ -550,7 +638,7 @@ var LazyGame = (() => {
       let x = clamp((me.x - W / 2) / W * 90, -46, 46), y = clamp((me.y - H / 2) / H * 90, -34, 34), l = 1, r = 1, glow = .5, lean = 1;
       const q = mode === "play" && telling();
       if (q) {
-        const kind = q.mask && q.t < TURN ? q.mask : q.kind, at = q.mask && q.t >= TURN ? q.t - TURN : q.t, c = q.c ?? nextCol();
+        const kind = q.mask && q.t < q.turn ? q.mask : q.kind, at = q.t >= q.turn ? q.t - q.turn : q.t, c = q.c ?? nextCol();
         glow = .85;
         if (kind === "wind") { x = -q.dir * 95; y = 0; l = r = .7; }
         if (kind === "squeeze") { x = c ? clamp((c.x - W / 2) / W * 110, -60, 60) : 0; l = r = .34; }
@@ -560,17 +648,23 @@ var LazyGame = (() => {
         if (kind === "hold") { y = 26; l = r = .8; }
       } else if (dark > .1) l = r = .03;
       else if ((eye.blink -= h) < .13) { l = r = .08; if (eye.blink < 0) eye.blink = rand(2.5, 6); }
-      if (mode === "fall" || mode === "over" || mode === "won") { // he leans in and watches what you are about to press
+      if (mode === "fall" || mode === "over") { // he leans in and watches what you are about to press
         lean = 1.16; glow = .62; y = -H * .13;
         if (hover) { x = clamp((hover.x / k - W / 2) * .22, -70, 70); y += 22; }
       }
+      if (eye.acting > 0 && !q) { // he plays the line he is saying
+        eye.acting -= h;
+        if (eye.act === "roll") { x = Math.cos(eye.acting * 9) * 50; y = -40 + Math.sin(eye.acting * 9) * 26; }
+        if (eye.act === "squint") l = r = Math.min(l, .5);
+        if (eye.act === "laugh") { y += Math.sin(eye.acting * 44) * 9; l = r = Math.min(l, .7); }
+      }
       if (paused) { l = r = .5; y = -H * .1; }
-      if (mode === "win") { glow = 1; x = y = 0; l = r = 1; }
+      if (peace) { glow = forgiven ? 1 : .45; x = 0; y = -H * .12; l = r = forgiven ? 1 : Math.max(.03, 1 - t * 1.3); lean = 1; }
       const e = 1 - Math.exp(-13 * h), f = 1 - Math.exp(-26 * h), slow = 1 - Math.exp(-5 * h);
       eye.x += (x - eye.x) * e; eye.y += (y - eye.y) * e;
       eye.l += (l - eye.l) * f; eye.r += (r - eye.r) * f;
       eye.glow += (glow - eye.glow) * e; eye.lean += (lean - eye.lean) * slow;
-      eye.mix = Math.min(1, eye.mix + h * (mode === "win" ? 3.4 : 5));
+      eye.mix = Math.min(1, eye.mix + h * (peace ? 2.6 : 5));
       const want = rgb(colorNow());
       eye.tint = eye.tint.map((v, i) => v + (want[i] - v) * slow);
     }
@@ -580,6 +674,7 @@ var LazyGame = (() => {
       mid.hidden = !a;
       hover = null;
       hud.style.opacity = a && mode !== "ready" ? 0 : "";
+      mid.classList.remove("under");
       title.classList.toggle("long", a.length > 30);
       type(title, a, 60); type(note, b ?? "", 90);
       note.hidden = !b; replay.hidden = cold === null;
@@ -601,7 +696,7 @@ var LazyGame = (() => {
       say("");
       const tip = fly ? "" : "He is angry. Fix typos to calm him down.";
       if (calm) say(fly ? "Want to fly?" : tip, fly ? "Space, click or tap to flap." : "", [[fly ? "Fly" : "Play", start, "go"]]);
-      else if (tip) { type(voice, tip); voice.style.color = INK; voice.classList.add("on"); spoke = 1e9; }
+      else if (tip) { utter(tip, 1e9, true); }
       else voice.classList.remove("on");
       live.textContent = fly ? "You are flying with him. Space, click or tap to flap." : `${tip} Space, click or tap to fly.`;
     }
@@ -609,29 +704,38 @@ var LazyGame = (() => {
       if (mode !== "ready") { for (const b of bits) if (b.key) { b.vx += rand(-500, 500); b.vy -= rand(200, 700); b.life = b.t + .5; } clear(); }
       mode = "play"; t = 0; acc = 0; stop = 0; queued = false;
       if (fly) { when.hidden = true; scoreEl.hidden = false; show(); }
-      spoke = clock;
+      voice.classList.remove("on"); spoke = 1e9; topic = null;
       say("");
+      music?.rate(fly ? flightBpm(0) / 148 : rateOf(G.round));
+      music?.play(fly ? "flight" : "furious", beat);
+      if (!fly) {
+        store("lazytype-game-tries", ++tries);
+        const special = { 5: "try5", 10: "try10", 25: "try25", 50: "try50" }[tries];
+        topic = { kind: special ?? (tries === 1 ? "first" : "start"), at: clock + 1 }; lastWords = clock - 3;
+      }
       flap();
       wake();
     }
-    const worse = () => { fly = false; G.round++; won = false; start(); speak("worse"); };
+    const worse = () => { fly = false; peace = null; forgiven = false; G.round++; won = false; start(); topic = { kind: "worse", at: clock + 1 }; };
     function flap() {
+      floating = false;
       const was = me.v;
       me.v = fly ? -430 : flapOf(G.heat);
       me.sv += calm ? 0 : 5;
       me.d.vx += (was - me.v) * .5; // the tail stays behind for a moment
       if (!calm) rings.push({ x: me.x, y: me.y, t: .2, big: -4, drift: true }); // a click
-      beep(300, 360, .06, "triangle", .035);
+      ding(300, 360, .05, "triangle", .05);
     }
     function press() {
       if (paused) return pause(false);
       if (mode === "ready" || mode === "over" || mode === "fall" && t > .22) start();
       else if (mode === "play") { if (stop > 0) queued = true; else flap(); } // nothing pressed during a hit pause is lost
     }
-    function pause(on) {
+    function pause(on, hold2 = false) {
       if (on && mode !== "play" || on === paused) return;
       paused = on;
-      if (on) { say("Paused", "Space, click or tap to go on.", [["Go on", () => pause(false), "go"]]); live.textContent = "Paused"; } else { say(""); me.v = Math.min(me.v, flapOf(G.heat) * .8); }
+      if (!hold2) quiet(on);
+      if (on) { if (!hold2 && !document.hidden) comment("pause", 1e9); say("Paused", "Space, click or tap to go on.", [["Go on", () => pause(false), "go"]]); live.textContent = "Paused"; } else { say(""); voice.classList.remove("on"); if (holding2) { holding2 = false; music?.hold(false); music?.play(fly ? "flight" : air, beat); } me.v = Math.min(me.v, flapOf(G.heat) * .8); }
       wake();
     }
 
@@ -639,9 +743,7 @@ var LazyGame = (() => {
       if (G.lock || mode !== "play") return;
       G.heat = clamp(G.heat + by / 100, 0, 1);
       if (G.heat < .002) return win();
-      feel(moodNow());
-      if (!coolSaid && G.heat < .46) { coolSaid = true; speak("cool"); }
-      if (!stood && G.heat < .14) { stood = true; nextTrick = 0; speak("stand"); } // the last stand: no more breaks between his tricks
+      if (!stood && G.heat < .14) { stood = true; nextTrick = 0; nag("stand", true); } // the last stand: no more breaks between his tricks
     }
     const jolt = (n, s = .05) => { if (!calm) { shake = Math.max(shake, n); stop = s; } };
     function fix(o) {
@@ -650,11 +752,11 @@ var LazyGame = (() => {
       if (Math.random() < .6) remark(fly ? "glad" : "fixed", o.good);
       me.lit = 1; me.text = .16; me.d.vx -= 160;
       rings.push({ x: o.x, y: o.y, t: 0, big: Math.min(run, 6) });
-      for (const [i, m] of [1, 1.5].entries()) beep(440 * m * 2 ** (Math.min(run, 8) / 12), 440 * m * 2 ** (Math.min(run, 8) / 12) * 1.01, .16, "sine", .05, i * .06);
+      music?.note(); buzz(8);
       if (!fly) { jolt(1.5, .025); return temper(-COOL.typo * (1 + Math.min(run - 1, 5) * .08)); } // in a row they count a little more
       score += 2;
       if (shield) return;
-      if (run >= 3) { run = 0; shield = 5; beep(440, 1320, .35); } // three in a row: faster, and one hit is forgiven
+      if (run >= 3) { run = 0; shield = 5; ding(440, 1320, .35); } // three in a row: faster, and one hit is forgiven
     }
     // Keys come loose and fall, nearest first.
     function topple(c, hard) {
@@ -668,11 +770,12 @@ var LazyGame = (() => {
       topple(c, true);
       shield = 0; safe = .7;
       jolt(5);
-      beep(180, 60, .22, "square", .04);
+      ding(180, 60, .22, "square", .04);
     }
     function crash(why, c) {
       mode = "fall"; t = 0;
       remark(fly ? "laugh" : "loss");
+      if (!fly) killer = c ? why.match(/\b([A-Z])\b(?= key|\.)/)?.[1] ?? c.name[0] : "";
       told = fly ? pick(LAUGH) : why;
       acts = []; strip = null; dark = 0; push = 1;
       if (!fly) {
@@ -681,7 +784,7 @@ var LazyGame = (() => {
       } else me.v = -260;
       if (c) topple(c);
       jolt(9, .07);
-      beep(160, 50, .28, "square", .05); beep(620, 300, .12, "sine", .04, .1);
+      music?.hit(); buzz(35);
     }
     function over() {
       mode = "over";
@@ -692,41 +795,86 @@ var LazyGame = (() => {
         if (first) store(SCORE, top = score);
         say(`${score}. ${told}`, first ? "Our best yet." : `Our best is ${top}.`, [["Again", start, "go"], ["Back to work", close], ...(won ? [["Again, but worse", worse]] : [])]);
       } else {
-        const cold = 1 - G.heat, n = Math.round(cold * 100);
+        const cold = 1 - G.heat, n = Math.round(cold * 100), same = lastDeath && lastDeath === killer;
+        lastDeath = killer;
         feel("fuming");
-        say(`${n}%\u00a0calm. ${CLOSE.find(([m]) => n < m)[1].replaceAll(" ", "\u00a0")}`, `${told} Round ${G.round}, ${Math.round(G.time)} s.`, [["Again", start, "go"], ["Let me out", plead]], cold);
+        const long = stored("lazytype-game-long") || 0, record = G.time > long && tries > 1;
+        if (G.time > long) store("lazytype-game-long", Math.round(G.time));
+        const kind = n > 78 ? "almost" : same ? "same" : G.time < 3.2 ? "quick" : record ? "best" : "dead";
+        say(`${n}%\u00a0calm. ${CLOSE.find(([m]) => n < m)[1].replaceAll(" ", "\u00a0")}`, line(kind) ?? told, [["Again", start, "go"], ["Let me out", plead]], cold);
+        when.textContent = "";
+        eye.act = "laugh"; eye.acting = .9;
       }
       live.textContent = `${title.textContent} ${note.textContent}`;
     }
+    // The end of the fight is a small scene. A press finishes the line, the next one goes on.
+    const SCENES = [
+      ["You clicked me {c} times.", "And then you fixed every word.", "...", "*I forgive you.", "Here. Be nice."],
+      ["Look at this page.", "Not one mistake left. I checked. Twice.", "*I forgive you. Again.", "Your pointer. I polished it."],
+      ["I had a longer speech prepared.", "It was mostly shouting.", "...", "*It is all right now.", "Take this. It misses you."],
+      ["Round {r}. You came back on purpose.", "Nobody comes back on purpose.", "*Forgiven. Obviously.", "Here. Both hands."],
+      ["The keys asked me to stop.", "They like you. They told me.", "...", "*So do I.", "Your pointer, brave one."],
+      ["I counted your falls. {n}.", "I also counted how often you got up.", "*Same number. I forgive you.", "Here. Wear it well."],
+      ["It is quiet in my head.", "You did that. With spelling.", "...", "*Thank you. And... forgiven.", "Be gentle with this."],
+    ];
+    const INVITES = ["I may have overreacted. Fly with me?", "That was not my best paragraph. Fly with me?", "I said things. In capitals. Fly with me?", "You may keep the pointer. And the company. Fly?", "Let us never discuss the clicking. Fly instead?", "I was not angry. I was in bold. Fly with me?",
+      "My tone was... a lot. Fly with me?", "I have been told I shout. By me. Fly?", "The keys were too much. I see that now. Fly?", "I would take back the wind. All of it. Fly with me?"];
     function win() {
       mode = "win"; t = 0; won = true;
       G.heat = 0;
-      acts = []; strip = null; dark = 0; push = 1;
-      feel("happy");
+      acts = []; strip = null; dark = 0; push = 1; topic = null;
+      const wins = (stored("lazytype-game-friend") || 0), lines = [...SCENES[wins ? 1 + (wins - 1) % (SCENES.length - 1) : 0]];
+      if (!wins) { if (gone2) lines.splice(2, 0, "You left once. And you came back."); else if (tries >= 10) lines.splice(2, 0, "{n} times you fell. {n} times you got up."); }
+      store("lazytype-game-friend", wins + 1); store("lazytype-game-fled", 0);
+      peace = { lines, i: -1, hold: .9, invite: INVITES[wins % INVITES.length] };
       for (const o of words) if (!o.lie && !o.fixed) o.fixed = -Math.max(0, o.x - me.x) / 900; // a wave across the page
       for (const c of cols) c.warn = false;
+      voice.classList.remove("on"); spoke = 1e9;
       show();
-      speak("win", 2400);
-      [1, 1.25, 1.5, 2].forEach((m, i) => beep(440 * m, 440 * m, .4, "sine", .05, i * .1));
+      music?.hush();
     }
-    // No menu in between: he shrinks from giant eyes into his box, the page stays, you take hold of his rim.
-    function rest() {
+    function forgive() { // the red goes out of everything at once, from his eyes outwards
+      forgiven = true;
+      feel("happy");
+      music?.win();
+    }
+    function tell(h) {
+      const p = peace;
+      if (typing.some((q) => q.loud) || (p.hold -= h) > 0) return;
+      if (++p.i < p.lines.length) {
+        let text = p.lines[p.i];
+        if (text[0] === "*") { text = text.slice(1); forgive(); }
+        if (p.i === p.lines.length - 1) { me.sv += 7; me.lit = 1; }
+        utter(typeof LazyTaunts === "undefined" ? text.replace(/\{\w\}/g, "many") : LazyTaunts.fill(text, facts()), 1e9, true);
+        p.hold = text === "..." ? .7 : p.i === p.lines.length - 1 ? .9 : 1.05;
+      } else offer();
+    }
+    function offer() {
+      mode = "won";
       tamed = true;
       const secs = Math.round(G.time), first = !best || G.round > best.round || G.round === best.round && secs < best.secs;
       if (first) store(BEST, best = { round: G.round, secs });
       last2 = `Calm in ${secs} s. ${first ? `Round ${G.round}, your best yet.` : `Best: round ${best.round} in ${best.secs} s.`}`;
+      say(" ", last2, [["Fly", accept, "go"], ["Back to work", close]]);
+      mid.classList.add("under");
+      utter(peace.invite, 1e9, true); voice.classList.add("up");
+      live.textContent = `${peace.invite} ${last2}`;
+    }
+    function accept() {
+      if (mode !== "won") return;
+      mid.hidden = true; mid.classList.remove("under");
+      utter("Hold on tight.", 1500);
       mode = "shrink"; t = 0;
     }
+
+    // He shrinks from giant eyes into his box, the page stays, you take hold of his rim, and on the next bar you are flying.
     function takeOff() {
       fly = true;
       const y = me.y;
-      ready();
+      clear();
       me.y = me.py = y;
-      me.sv = calm ? 0 : 6;
-      when.hidden = false; when.textContent = last2; shown = "";
-      scoreEl.hidden = true;
-      if (!calm) { type(voice, "Okay. Want to fly?"); voice.style.color = INK; voice.classList.add("on"); spoke = 1e9; }
-      live.textContent = `${last2} Okay. Want to fly? Space, click or tap to flap.`;
+      mode = "ready"; peace = null;
+      start();
     }
 
     const spring = (o, p, v, to, stiff, damp, h) => { o[v] += (-stiff * (o[p] - to) - damp * o[v]) * h; o[p] += o[v] * h; };
@@ -747,9 +895,12 @@ var LazyGame = (() => {
       body(h);
       watch(h);
       think(h);
+      chatter();
       if (clock > spoke) { voice.classList.remove("on"); spoke = 1e9; }
       if (strip && (strip.t += h) > 1.5) strip = null;
-      for (const o of words) { o.t += h; if (o.fixed) o.fixed += h || 1e-6; }
+      for (const o of words) { o.t += h; o.seen = Math.min(1, o.seen + h * 4); if (o.fixed) o.fixed += h || 1e-6; }
+      for (const c of going) c.in -= h * 5;
+      going = going.filter((c) => c.in > 0);
       for (const r of rings) { r.t += h; if (r.drift) r.x -= 190 * h; }
       rings = rings.filter((r) => r.t < .5);
       for (const b of bits) {
@@ -765,7 +916,7 @@ var LazyGame = (() => {
         if (!calm) scroll += 60 * h;
         return;
       }
-      if (mode === "over" || mode === "won") { if (!calm) scroll += 26 * h; pieces(h); for (const c of cols) c.in = Math.max(0, c.in - h * 1.5); fade = Math.max(0, fade - h * 4); return; }
+      if (mode === "over") { if (!calm) scroll += 26 * h; pieces(h); for (const c of cols) c.in = Math.max(0, c.in - h * 1.5); fade = Math.max(0, fade - h * 4); return; }
       if (mode === "fall") {
         pieces(h);
         if (fly) { me.v += 1500 * h; me.y += me.v * h; if (!calm) me.a += 7 * h; }
@@ -773,23 +924,27 @@ var LazyGame = (() => {
         return;
       }
       if (mode === "win") {
-        eye.hop = calm ? 0 : Math.abs(Math.sin(t * 7)) * 30 * Math.max(0, 1 - t / 1.4);
-        me.y += (H * .5 - me.y) * Math.min(1, 4 * h); me.v *= .95; me.a *= .95;
-        me.lit = 1;
+        eye.hop = forgiven && !calm ? Math.abs(Math.sin((t - since2) * 7)) * 26 * Math.max(0, 1 - (t - since2) / 1.3) : 0;
+        if (!forgiven) since2 = t + h;
+        me.y += (H * .4 - me.y) * Math.min(1, 3 * h); me.v *= .95; me.a *= .95; me.lit = forgiven ? 1 : .2;
         for (const c of cols) c.in = Math.max(0, c.in - h * 1.4);
-        if ((t += h) > 1.7) rest();
+        t += h; fade = Math.max(0, 1 - Math.max(0, t - 1) * 2);
+        tell(h);
         return;
       }
+      if (mode === "won") { if (!calm) scroll += 26 * h; me.y += (H * .4 - me.y) * Math.min(1, 3 * h); return; }
       if (mode === "shrink") { me.y += (H * .45 - me.y) * Math.min(1, 7 * h); me.v = 0; if ((t += h) > (calm ? .05 : .75)) takeOff(); return; }
       if (mode !== "play") return;
       extend();
       if (!fly) mischief(h);
       G.time += h;
       if (!fly && !longed && G.time > 45) { longed = true; remark("long"); }
-      const speed = fly ? flightSpeed(passed) * (shield ? 1.22 : 1) : speedOf(G.heat, G.round) * push;
+      const steady = keepTime(h, fly ? flightBpm(passed) : BPM[air] * rateOf(G.round));
+      const speed = steady * (fly ? flightSpeed(passed) : speedOf(air, G.round) * push);
       if (!calm) scroll += speed * h;
-      if (!fly && (idle += h) > 3.2) { temper(HEAT.safe * h); if (idle > 5 && !slowSaid) { slowSaid = true; speak("slow"); } }
-      me.v = Math.min(620, me.v + (fly ? 1480 : gravityOf(G.heat)) * h);
+      if (!fly && (idle += h) > 3.2) { temper(HEAT.safe * h); if (idle > 5 && !slowSaid) { slowSaid = true; nag("hover", true); } }
+      if (floating) { if (beat < -.7) { me.v = 0; me.y += (H * .45 - me.y) * Math.min(1, 6 * h); } else flap(); } // he holds the two of you up until the music comes in
+      else me.v = Math.min(620, me.v + (fly ? 1480 : gravityOf(G.heat)) * h);
       me.y += me.v * h;
       me.a += (clamp(me.v / (fly ? 1100 : 1700), -.26, .4) - me.a) * Math.min(1, 12 * h);
       if (shield && !(shield = Math.max(0, shield - h))) safe = .5;
@@ -812,19 +967,19 @@ var LazyGame = (() => {
         if (!c.done && c.x + COL < me.x - R) {
           c.done = true; c.lit = .35;
           passed++;
-          if (fly) { score++; if (c.near < 9) { remark("wee"); me.sv += 5; } if (passed === 18) remark("far"); }
-          else if (c.near < 7) { me.d.vx += 520; me.sv += 6; me.lit = .7; if (Math.random() < .5) remark("near"); temper(HEAT.near); beep(900, 700, .08, "sine", .04); } // that was its paint
+          if (fly) { score++; if (c.near < 9) { remark("wee"); me.sv += 5; music?.near(); } if (passed === 18) remark("far"); if (passed % 9 === 4) comment("glad", 2200); }
+          else if (c.near < 7) { me.d.vx += 520; me.sv += 6; me.lit = .7; if (Math.random() < .5) remark("near"); nag("near"); temper(HEAT.near); music?.near(); } // that was its paint
           else temper(-COOL.gap);
-          beep(660, 680, .04, "sine", .025);
+          if (fly) { music?.flight(score); music?.rate(flightBpm(passed) / 148); }
         }
       }
       for (const o of words) {
         o.x -= speed * h;
         if (o.fixed || o.hit) continue;
         if (Math.abs(o.x - me.x) < (o.w || 70) / 2 + R && Math.abs(o.y - me.y) < HALF + 18) {
-          if (o.lie) { o.hit = true; run = 0; temper(HEAT.decoy); jolt(3, .03); speak("decoy"); beep(200, 140, .2, "square", .04); }
+          if (o.lie) { o.hit = true; run = 0; temper(HEAT.decoy); jolt(3, .03); nag("decoy", true); ding(200, 140, .2, "square", .04); }
           else fix(o);
-        } else if (!o.missed && o.x + 60 < me.x) { o.missed = true; if (!o.lie && !(fly && shield)) { run = 0; if (!fly) temper(HEAT.left); } }
+        } else if (!o.missed && o.x + 60 < me.x) { o.missed = true; if (!o.lie && !(fly && shield)) { run = 0; if (!fly) { temper(HEAT.left); nag("missed"); } } }
       }
       if (mode !== "play") return;
       if (me.y > H + 6) {
@@ -847,7 +1002,7 @@ var LazyGame = (() => {
 
     // Each eye is half of the picture, squeezed about its own middle.
     function gaze(alpha) {
-      const melt = mode === "shrink" ? 1 - (1 - clamp(t / .75, 0, 1)) ** 3 : 0, s = size() / 256 * eye.lean * (1 - melt) + SIZE / 256 * melt, jit = !calm && G.heat > .72 && mode === "play" ? rand(-1.2, 1.2) : 0, cx = (W / 2 + eye.x) * (1 - melt) + me.x * melt, cy = (H / 2 + eye.y) * (1 - melt) + me.y * melt;
+      const beatIn = pulse(), melt = mode === "shrink" ? 1 - (1 - clamp(t / .75, 0, 1)) ** 3 : 0, s = size() / 256 * eye.lean * (1 + beatIn * .022) * (1 - melt) + SIZE / 256 * melt, jit = !calm && G.heat > .72 && mode === "play" ? rand(-1.2, 1.2) : 0, cx = (W / 2 + eye.x) * (1 - melt) + me.x * melt, cy = (H / 2 + eye.y) * (1 - melt) + me.y * melt;
       const blink = calm ? 1 : Math.max(.04, Math.abs(1 - 2 * eye.mix));
       for (const [mood, a] of [[eye.mix < .5 ? eye.was : eye.mood, 1]]) {
         const all = look(mood), P = PAD * s;
@@ -975,9 +1130,9 @@ var LazyGame = (() => {
         for (let i = 0; i < 9; i++) { ctx.globalAlpha = Math.abs(push - 1) * .6; ctx.fillRect(((i * 397 - scroll * (1.6 + i % 3 * .5)) % (W + 300) + W + 300) % (W + 300) - 200, H * (.1 + i * .1), 150, 1.8); }
         ctx.globalAlpha = 1;
       }
-      for (const c of cols) if (c.x < W && !c.gone) {
-        const out = (1 - c.in) ** 3 * H * .6; // slides in from the edges, and out again when he is happy
-        for (const key of keysOf(c)) { const up = key.y < c.y; at(keycap(key.label, key.edge ? (c.warn ? (up ? 2 : 3) : c.lit > 0 ? 1 : 0) : 0), c.x, key.y + (up ? -out : out)); }
+      for (const c of [...going, ...cols]) if (c.x < W && !c.gone) {
+        const bump = pulse() * 2.4, out = (1 - c.in) ** 3 * H * .6; // slides in from the edges, and out again when he is happy
+        for (const key of keysOf(c)) { const up = key.y < c.y; at(keycap(key.label, key.edge ? (c.warn ? (up ? 2 : 3) : c.lit > 0 ? 1 : 0) : 0), c.x, key.y + (up ? -out - bump : out + bump)); }
       }
       for (const b of bits) if (b.key) {
         ctx.save(); ctx.globalAlpha = clamp((b.life - b.t) * 4, 0, 1); ctx.translate(b.x, b.y); ctx.rotate(b.a); at(keycap(b.key, b.life > 2 ? 0 : 1), -COL / 2, -KEY / 2); ctx.restore();
@@ -991,7 +1146,7 @@ var LazyGame = (() => {
         ctx.save();
         ctx.translate(o.x, o.y + (calm ? 0 : Math.sin(o.t * 2.4) * 4));
         if (o.fixed <= 0) {
-          ctx.globalAlpha = fade * (o.hit ? .3 : o.missed ? .45 : 1);
+          ctx.globalAlpha = fade * o.seen * (o.hit ? .3 : o.missed ? .45 : 1);
           ctx.rotate(.09 + (o.eyed && !calm ? Math.sin(o.t * 40) * .05 : 0));
           ctx.scale(1, o.flip);
           const w = o.w / 2 + 11; // its own dark ground, so it reads in front of his eyes
@@ -1024,7 +1179,7 @@ var LazyGame = (() => {
       ctx.globalAlpha = 1;
       if (strip) { // his own handwriting, over the part of the page that is still far away
         ctx.font = `600 22px ${FONT}`;
-        const tw = Math.min(ctx.measureText(strip.text).width + 44, W * .62), left = me.x + speedOf(G.heat, G.round) * .95, e = strip.t < 1.2 ? settle(strip.t * 1.6) : 1 - ((strip.t - 1.2) / .3) ** 2;
+        const tw = Math.min(ctx.measureText(strip.text).width + 44, W * .62), left = me.x + speedOf(air, G.round) * .95, e = strip.t < 1.2 ? settle(strip.t * 1.6) : 1 - ((strip.t - 1.2) / .3) ** 2;
         ctx.save();
         ctx.translate(Math.min(Math.max(left + tw / 2, W * .7), W - tw / 2 + 60) + (1 - e) * W * .7, H * .5);
         ctx.rotate(-.05);
@@ -1042,7 +1197,9 @@ var LazyGame = (() => {
         });
         if (mode === "shrink") { const p = clamp((t - .4) / .35, 0, 1); ctx.globalAlpha = p; at(him("happy"), me.x - SIZE / 2, y - SIZE / 2); ctx.globalAlpha = 1; } // his box closes around the eyes
         const shy = !calm && telling() && G.heat > .3 ? rand(-.7, .7) : 0;
-        pointer(me.x + shy - (mode === "shrink" ? 9 * settle(t / .5) : 0), y - (mode === "shrink" ? 27 * settle(t / .5) : 0), me.turn);
+        let dx = 0, dy = 0, da = 0;
+        if (slide) { const left = 1 - settle(slide.t / .42); dx = slide.x * left; dy = slide.y * left; da = slide.a * left; slide.t += 1 / 60; if (slide.t > .42) slide = null; }
+        pointer(dx + me.x + shy - (mode === "shrink" ? 9 * settle(t / .5) : 0), y - (mode === "shrink" ? 27 * settle(t / .5) : 0) + dy, me.turn + da);
       } else {
         ctx.save();
         ctx.translate(me.x, y);
@@ -1058,9 +1215,13 @@ var LazyGame = (() => {
       ctx.globalAlpha = 1;
       reset(s);
       // The type at the top and bottom has dark ground of its own; everything else passes behind it.
-      if (mode === "play" || mode === "ready" || mode === "talk" || mode === "win" || mode === "fall" || mode === "shrink") {
+      const banded = !(mode === "over" || mode === "won" || paused);
+      band += ((banded ? 1 : 0) - band) * (calm ? 1 : .16);
+      if (band > .01) {
+        ctx.globalAlpha = band;
         ctx.drawImage(cached("shade", 4, 64, (g) => { const l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, "#000"); l.addColorStop(.62, "#000000e8"); l.addColorStop(1, "#0000"); g.fillStyle = l; g.fillRect(0, 0, 4, 64); }, 1), 0, 0, W, TOP * 1.2);
-        if (voice.classList.contains("on")) { ctx.save(); ctx.translate(0, H); ctx.scale(1, -1); ctx.drawImage(sprites.get("shade"), 0, 0, W, LOW * 1.3); ctx.restore(); }
+        if (voice.classList.contains("on") && !voice.classList.contains("big")) { ctx.save(); ctx.translate(0, H); ctx.scale(1, -1); ctx.drawImage(sprites.get("shade"), 0, 0, W, LOW * 1.3); ctx.restore(); }
+        ctx.globalAlpha = 1;
       }
       if (!fly && (mode === "play" || mode === "ready" || mode === "talk" || mode === "win" || mode === "fall") && !paused && dlg.classList.contains("on")) wire(meter, G.heat);
       if (!fly && mode === "over") wire(replay, calm ? hot : 1 - (1 - hot) * settle(replayed / .9));
@@ -1223,13 +1384,16 @@ var LazyGame = (() => {
       eye.mood = eye.was = "meltdown"; eye.glow = Math.max(eye.glow, .4);
       mid.hidden = true;
       for (const r of rows) { const set = r.set; r.set = []; rewrite(r, W / 2, Math.abs(r.y - H / 2) / 900, set); } // his thoughts spread out from his eyes
-      speak("in", 2600);
-      if (stored("lazytype-game-quit")) { store("lazytype-game-quit", 0); type(voice, live.textContent = "You left in the middle, last time. I noticed."); }
+      music?.drop();
+      const quit = stored("lazytype-game-quit"), friend = stored("lazytype-game-friend") || 0;
+      if (quit) store("lazytype-game-quit", 0);
+      if (friend) utter(pick(VOICE.relapse), 9000, true); else if (quit || typeof LazyTaunts === "undefined") utter(line("back") ?? "You like clicking. Fine. Give me that.", 9000, true); else if (tries) comment("intro", 9000, true); else utter("You like clicking. Fine. Give me that.", 9000, true);
     }
 
+    let turning = false;
     function loop(now) {
       frame = 0;
-      const dt = Math.min((now - last) / 1000, .1);
+      const dt = Math.min((now - last) / 1000, .25);
       last = now;
       if (mode === "enter" || mode === "leave") {
         t += Math.min(dt, .034); // a slow first frame must not skip the move
@@ -1244,25 +1408,27 @@ var LazyGame = (() => {
         return wake();
       }
       if (warm.length && !fly) look(warm.pop()); // one per frame, before they are needed
-      if (mode === "talk" && (t += dt) > 2.6) ready(); // he says his line; a press skips it
+      if (mode === "talk" && (t += dt) > 3.4 && !typing.some((q) => q.loud)) ready(); // he says his line; a press skips it
       write(dt);
       hide();
       replayed += dt;
       const glow = `rgb(${eye.tint.map((v) => Math.round(v / 8) * 8).join()})`;
       if (glow !== lit) dlg.style.setProperty("--mood", lit = glow);
       if (!paused) {
-        if (stop > 0) { stop -= dt; if (stop <= 0 && queued) { queued = false; if (mode === "play") flap(); } } else acc += dt;
+        const still = Math.min(Math.max(stop, 0), dt); // a slow frame may be longer than the pause it holds
+        acc += dt - still;
+        if (stop > 0) { stop -= dt; if (stop <= 0 && queued) { queued = false; if (mode === "play") flap(); } }
         for (; acc >= STEP; acc -= STEP) step(STEP);
         shake = shake < .3 ? 0 : shake * Math.exp(-10 * dt);
       } else watch(dt);
       draw(paused ? 1 : acc / STEP);
       if (!(calm && (mode === "ready" || paused))) wake();
     }
-    const wake = () => { if (!frame && !document.hidden) { last = performance.now(); frame = requestAnimationFrame((n) => { last = Math.min(last, n); loop(n); }); } };
+    const wake = () => { if (!frame && !document.hidden) { if (!turning) last = 0; frame = requestAnimationFrame((n) => { turning = true; last ||= n; loop(n); turning = !!frame; }); } }; // the time a frame takes to draw counts too, or he falls behind the music
 
     function close() {
       if (prior) return gone();
-      if (!won && !fly && G.heat > .5 && G.time > 3) store("lazytype-game-quit", 1);
+      if (!won && !fly && G.heat > .5 && G.time > 3) { store("lazytype-game-quit", 1); store("lazytype-game-fled", 1); }
       if (mode === "leave") return t > .1 ? gone() : undefined; // asked twice: at once
       if (mode === "enter" && !path && t < .24) return gone(); // nothing has moved yet
       paused = false;
@@ -1278,9 +1444,9 @@ var LazyGame = (() => {
     function gone() {
       if (api.now !== self) return;
       cancelAnimationFrame(frame);
-      mode = "leave";
+      mode = "gone";
       for (const [el, type, fn] of heard) el.removeEventListener(type, fn);
-      audio?.close();
+      silence();
       dlg.close();
       dlg.remove();
       root.style.overflow = overflow;
@@ -1297,37 +1463,62 @@ var LazyGame = (() => {
     const root = document.documentElement, overflow = root.style.overflow, heard = [];
     const on = (el, type, fn) => { el.addEventListener(type, fn); heard.push([el, type, fn]); };
     const skip = () => { if (mode === "enter") t = 99; else if (mode === "leave") gone(); else return false; return true; };
-    const poke = () => { if (skip()) return; if (mode === "talk") { if (t > .15) ready(); } else if (!(calm && mode === "ready")) press(); };
-    on(dlg, "cancel", (e) => { e.preventDefault(); close(); });
+    const poke = () => { if (skip()) return; if (mode === "win") { if (!finish()) peace.hold = 0; return; } if (mode === "won") return; if (mode === "talk") { if (!finish() && t > .15) ready(); } else if (!(calm && mode === "ready")) press(); };
+    // The browser closes a dialog by itself when Escape comes twice; whatever way it happens, the way out is the same.
+    let asked = 0, since = 0, byKey = 0;
+    const REFUSE = ["Escape? There is no escape.", "That key only works on lesser villains.", "Escape. A pretty word. Meaningless here.", "You press the door key. I ate the door.", "Esc... is that a spell? It fizzled.", "Nice try. The corner key obeys ME."];
+    function escape(held) {
+      const now = performance.now();
+      byKey = now;
+      if (held) { if (now - since > 900) close(); return; }
+      if (calm || mode === "enter" || mode === "leave" || prior || now - asked < 4000) return close();
+      asked = since = now;
+      const n = stored("lazytype-game-esc") || 0;
+      store("lazytype-game-esc", n + 1);
+      truth.textContent = "Press Esc again to really leave";
+      truth.classList.add("lit");
+      setTimeout(() => { truth.classList.remove("lit"); truth.textContent = honest; }, 4000);
+      if (mode === "play" && !paused) { pause(true, false); }
+      utter(REFUSE[n % REFUSE.length], 3600);
+      eye.act = "squint"; eye.acting = 1.2;
+      live.textContent = `${REFUSE[n % REFUSE.length]} Press Escape again to really leave.`;
+    }
+    on(dlg, "cancel", (e) => { e.preventDefault(); if (performance.now() - byKey > 60) escape(false); });
+    on(dlg, "close", () => { if (api.now === self && mode !== "gone") { if (!dlg.open && dlg.isConnected) dlg.showModal(); close(); } });
     on(dlg, "keydown", (e) => {
       e.stopPropagation();
       if (e.key !== "Escape") keys = true;
-      if (e.key === "Escape") { e.preventDefault(); return close(); } // a second Escape would close the dialog without the way back
+      tap();
+      if (e.key.toLowerCase() === "m" && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return sound.click(); }
+      if (e.key === "Escape") { e.preventDefault(); return escape(e.repeat); }
       const flight = e.code === "Space" || e.key === "ArrowUp" || e.key === "Enter", go = e.target.classList?.contains("go");
       if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(e.key) || e.code === "Space" && e.target.tagName !== "BUTTON") e.preventDefault();
       if (!flight || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (go && mode === "won") { e.preventDefault(); return accept(); }
       if (go && (mode === "over" || paused)) { e.preventDefault(); return press(); } // Again answers to the key going down, not coming up
       if (e.target.tagName === "BUTTON" && e.key !== "ArrowUp") return; // the button does its own thing
       e.preventDefault();
       poke();
     });
-    for (const type of ["pointermove", "pointerdown"]) on(dlg, type, (e) => { hand = { x: e.clientX, y: e.clientY }; });
-    let handTimer = 0;
-    on(dlg, "pointermove", (e) => {
-      if (e.pointerType === "touch" || Math.abs(e.movementX) + Math.abs(e.movementY) < 2) return;
-      dlg.classList.add("hand");
-      clearTimeout(handTimer);
-      handTimer = setTimeout(() => dlg.classList.remove("hand"), 1500);
+    for (const type of ["pointermove", "pointerdown"]) on(dlg, type, (e) => {
+      const was = hand;
+      hand = { x: e.clientX, y: e.clientY };
+      if (type !== "pointermove" || e.pointerType !== "mouse" || !was || Math.hypot(e.movementX, e.movementY) < 2) return;
+      dlg.classList.add("lg-hand"); // his arrow is not yours: while you move, a ring shows where you are
+      clearTimeout(ring);
+      ring = setTimeout(() => dlg.classList.remove("lg-hand"), 1500);
+      if (mode === "play" && !paused && beat > 0 && e.clientY < TOP * k * .9 && e.movementY <= 0 && (e.clientX < 90 || e.clientX > innerWidth - 180)) pause(true); // on the way to a button: nobody dies reaching for one
     });
     on(dlg, "pointerdown", (e) => {
       keys = false;
+      tap();
       if (e.target.closest("button") || e.button) return;
       e.preventDefault();
       poke();
     });
     for (const type of ["pointerover", "focusin"]) on(mid, type, (e) => { const b = e.target.closest("button"), r = b?.getBoundingClientRect(); hover = r && (type === "pointerover" || keys) ? { x: r.left + r.width / 2 } : null; });
     on(mid, "pointerout", () => { hover = null; });
-    on(document, "visibilitychange", () => { if (document.hidden) { pause(true); audio?.suspend(); } else { audio?.resume(); wake(); } });
+    on(document, "visibilitychange", () => { if (document.hidden) { if (mode === "play" && !paused) { pause(true); away = true; } quiet(true); } else { if (away) { away = false; comment("tab"); } if (!paused || holding2) quiet(false); wake(); } });
     on(window, "resize", () => { if (mode === "enter") t = 99; if (mode === "leave") return gone(); resize(); wake(); });
     // "Let me out" is one of his tricks. Escape, Back, "Close" and holding the button are not.
     let outs = 0, dodges = 0, holding = 0, prior = null;
@@ -1336,17 +1527,18 @@ var LazyGame = (() => {
       if (calm) return close();
       if (mode === "enter" || mode === "leave" || mode === "talk") return;
       const was = mode;
-      if (mode === "play") pause(true);
+      if (mode === "play") { holding2 = true; pause(true, true); music?.hold(true); }
+      else if (mode === "over") { }
       outs++;
       remark("out");
       if (outs === 1) { shut.textContent = "Please let me out"; answer("No.", was); dodges = 3; }
-      else if (outs === 2) { shut.textContent = "Let me stay"; slip(0, 0); feel("happy"); answer("See. You like it here.", was); setTimeout(() => { if (mode !== "win" && mode !== "won") feel(mode === "over" ? "fuming" : moodNow()); }, 1500); }
+      else if (outs === 2) { shut.textContent = "Let me stay"; slip(0, 0); feel("happy"); answer("See. You like it here.", was); setTimeout(() => { if (!peace) feel(mode === "over" ? "fuming" : moodNow()); }, 1500); }
       else if (outs === 3) { prior = { mode, paused }; snapshot(); mode = "leave"; t = 0; dlg.classList.remove("on"); }
       else { answer("Fine. Leave.", was); feel("annoyed"); setTimeout(close, 900); }
     }
     function answer(text, was) {
-      if (was === "play" || paused) say(text, outs > 3 ? "" : "Your run is on hold.", outs > 3 ? [] : [["Go on", () => pause(false), "go"]]);
-      else { type(voice, text); voice.style.color = INK; voice.classList.add("on"); spoke = clock + 2; }
+      if (was === "play" || paused) say(text, outs > 3 ? "" : line("out") ?? "Your run is on hold.", outs > 3 ? [] : [["Go on", () => pause(false), "go"]]);
+      else utter(text, 2000);
       live.textContent = text;
     }
     function fooled() { // the page was back for a moment. He blinks, and it is gone again
@@ -1370,8 +1562,11 @@ var LazyGame = (() => {
       slip(innerWidth * a, innerHeight * b);
     });
     sound.onclick = () => {
-      if (audio) { audio.close(); audio = null; } else { audio = new AudioContext(); beep(520, 780, .12); }
-      sound.setAttribute("aria-pressed", String(!!audio));
+      muted = !muted;
+      store("lazytype-game-mute", muted ? 1 : 0);
+      if (muted) { silence(); if (mode !== "enter" && mode !== "leave" && !peace) comment("mute"); }
+      else { tune(); tap(); if (mode === "play" && !paused) music?.play(fly ? "flight" : air, beat); if (music) { music.rate(fly ? flightBpm(passed) / 148 : rateOf(G.round)); } }
+      sound.setAttribute("aria-pressed", String(!muted));
       if (mode === "play") canvas.focus({ preventScroll: true });
     };
 
@@ -1379,6 +1574,9 @@ var LazyGame = (() => {
     let entry = true;
     history.pushState({ ...history.state, lazygame: 1 }, "");
     on(window, "popstate", () => { entry = false; mode === "leave" ? gone() : close(); });
+    sound.setAttribute("aria-pressed", String(!muted));
+    tune();
+    if (!fly) music?.enter(1.02);
     dlg.classList.add("taken");
     dlg.showModal();
     root.style.overflow = "hidden";
@@ -1388,8 +1586,8 @@ var LazyGame = (() => {
     if (fly) { path = { y: H * .45 }; if (from) from.style.visibility = "hidden"; } else snapshot();
     canvas.focus({ preventScroll: true });
     // For the tests: tick(seconds) runs the rules without drawing, set() puts him in a given temper and round.
-    const self = { close, press, worse, tick(s) { for (let n = Math.round(s / STEP); n-- > 0;) { stop = 0; step(STEP); } }, set: (o) => Object.assign(G, o),
-      get state() { return { mode, paused, fly, score, passed, clock, t, run, ...G, me, cols, words, W, H, TOP, LOW, acts, trick: telling() ?? acts[0], tricks, dark, strip, stood, speed: fly ? flightSpeed(passed) : speedOf(G.heat, G.round) * push, flap: fly ? -430 : flapOf(G.heat), gravity: fly ? 1480 : gravityOf(G.heat), best, calm }; } };
+    const self = { close, get slide() { return slide; }, press, worse, get music() { return music; }, get ctx() { return audio; }, tick(s) { for (let n = Math.round(s / STEP); n-- > 0;) { stop = 0; step(STEP); } }, set: (o) => Object.assign(G, o),
+      get state() { return { mode, paused, fly, score, passed, clock, t, run, ...G, me, cols, words, W, H, TOP, LOW, acts, trick: telling() ?? acts[0], eye, forgiven, tricks, dark, strip, stood, speed: fly ? flightSpeed(passed) : speedOf(air, G.round) * push, air, beat, flap: fly ? -430 : flapOf(G.heat), gravity: fly ? 1480 : gravityOf(G.heat), best, calm }; } };
     wake();
     return api.now = self;
   }
@@ -1410,7 +1608,7 @@ var LazyGame = (() => {
     }
     tip.setAttribute("role", "status");
     document.body.append(tip);
-    let clicks = 0, level = 0, cool = 0, quiet = 0, busy = false, mellow = 0, stroked = 0, offer = 0, was = null;
+    let clicks = 0, level = 0, cool = 0, quiet = 0, busy = false, mellow = 0, stroked = 0, offer = 0, was = null, told3 = false, met = false;
     const talk = typeof LazyBubble === "undefined" ? null : LazyBubble.mount(document.body, { face, color: color?.(), theme: () => (lum((getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) ?? [0, 0, 0]).slice(0, 3).map(Number)) > .4 ? "light" : "amoled") });
 
     function speak(text, tone = "calm") {
@@ -1449,7 +1647,7 @@ var LazyGame = (() => {
       face.mood("happy");
       const can = tamed || stored(BEST)?.round;
       offer = Date.now() + 8000;
-      speak(can ? "Okay. Want to fly? Click me." : pick(["Mm.", "Fine. That is nice.", "Do not stop."]), "happy");
+      speak(can ? pick(["Fly with me? Then click me.", "I know a sky. Click me.", "One flight? Click me."]) : pick(["Mm.", "Fine. That is nice.", "Do not stop."]), "happy");
       if (!can) offer = Date.now() + 2500;
       setTimeout(() => { if (!busy) face.mood(rest()); }, can ? 8000 : 3500);
       flies = can;
@@ -1462,6 +1660,7 @@ var LazyGame = (() => {
       if (dt > .35) stroked = 0; else if (d / dt > 15 && d / dt < 900) stroke(dt);
       was = { x: e.clientX, y: e.clientY, t: now };
     }, { passive: true });
+    btn.addEventListener("pointerenter", () => { if (!met && !busy && stored("lazytype-game-friend")) speak(pick(["Oh. It is you. Good.", "Hello again, friend.", "I was hoping it was you."]), "happy"); met = true; });
     btn.addEventListener("pointerleave", () => { was = null; stroked = 0; });
     let held = 0;
     btn.addEventListener("keydown", (e) => {
@@ -1481,7 +1680,9 @@ var LazyGame = (() => {
         return open({ color, from: btn, fly: true, done: () => { busy = false; face.mood(rest()); } });
       }
       clearTimeout(cool);
-      if (!clicks && Date.now() < mellow) clicks = -6; // after a win he can take more
+      const friend = stored("lazytype-game-friend");
+      if (!clicks && friend && !told3) { told3 = true; clicks = -5; speak("We talked about this.", "annoyed"); } // a friend gets a few more
+      if (!clicks && Date.now() < mellow) clicks = -6;
       clicks++; pokes++;
       if (!(LEVEL[clicks] >= 5)) {
         set(LEVEL[clicks] ?? 0);
