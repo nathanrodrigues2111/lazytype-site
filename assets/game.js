@@ -39,6 +39,7 @@ var LazyGame = (() => {
       .lg::backdrop { background: none; }
       .lg canvas { position: absolute; inset: 0; width: 100%; height: 100%; outline: none; }
       .lg.taken canvas { cursor: none; }
+      .lg.taken.hand canvas { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='9' fill='none' stroke='%23000' stroke-width='5'/%3E%3Ccircle cx='14' cy='14' r='9' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E") 14 14, crosshair; } /* he has the arrow; moving the real one shows a ring, so the buttons can be reached */
       .lg-ui { position: absolute; inset: 0; opacity: 0; transition: opacity .2s; pointer-events: none; }
       .lg.on .lg-ui { opacity: 1; }
       .lg-hud { position: absolute; left: 0; right: 0; top: max(20px, env(safe-area-inset-top)); display: grid; justify-items: center; gap: 8px; font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; color: #b4b4bb; transition: opacity .2s; }
@@ -1311,6 +1312,13 @@ var LazyGame = (() => {
       poke();
     });
     for (const type of ["pointermove", "pointerdown"]) on(dlg, type, (e) => { hand = { x: e.clientX, y: e.clientY }; });
+    let handTimer = 0;
+    on(dlg, "pointermove", (e) => {
+      if (e.pointerType === "touch" || Math.abs(e.movementX) + Math.abs(e.movementY) < 2) return;
+      dlg.classList.add("hand");
+      clearTimeout(handTimer);
+      handTimer = setTimeout(() => dlg.classList.remove("hand"), 1500);
+    });
     on(dlg, "pointerdown", (e) => {
       keys = false;
       if (e.target.closest("button") || e.button) return;
