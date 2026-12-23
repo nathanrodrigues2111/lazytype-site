@@ -923,7 +923,7 @@ var LazyGame = (() => {
       if (fly) {
         const first = score > top;
         if (first) store(SCORE, top = score);
-        say(`${score}. ${told}`, first ? "Our best yet." : `Our best is ${top}.`, [["Again", start, "go"], ["Back to work", close], ...(won ? [["Again, but worse", worse]] : [])]);
+        say(`${score}. ${told}`, first ? "Our best yet." : `Our best is ${top}.`, [["Again", start, "go"], ["Maybe later", close], ...(won ? [["Again, but worse", worse]] : [])]);
         marks = report(passed > 4, Math.min(1, passed / 36));
       } else {
         const cold = 1 - G.heat, n = Math.round(cold * 100), same = lastDeath && lastDeath === killer;
@@ -979,7 +979,7 @@ var LazyGame = (() => {
       const secs = Math.round(G.time), first = !best || G.round > best.round || G.round === best.round && secs < best.secs;
       if (first) store(BEST, best = { round: G.round, secs });
       last2 = `Calm in ${secs} s. ${first ? `Round ${G.round}, your best yet.` : `Best: round ${best.round} in ${best.secs} s.`}`;
-      say(" ", last2, [["Fly", accept, "go"], ["Back to work", close], ...(window.LazyInstall?.ready ? [["Install", keep]] : [])]); // on the site, when the browser offers it
+      say(" ", last2, [["Fly", accept, "go"], ["Maybe later", close], ...(window.LazyInstall?.ready ? [["Install", keep]] : [])]); // on the site, when the browser offers it
       mid.classList.add("under");
       marks = report(false, 1);
       utter(peace.invite, 1e9);

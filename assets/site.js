@@ -622,7 +622,7 @@ if (bigFace) {
   for (const [id, face] of [["hero-face", lineFace], ["big-face", bigFace]]) {
     const btn = $(id);
     let ready = false;
-    const reach = () => (extras ??= load("assets/bubble.js?v=2612231229").catch(() => {}).then(() => load("assets/game.js?v=2612231229"))).then(() => {
+    const reach = () => (extras ??= load("assets/bubble.js?v=2612231237").catch(() => {}).then(() => load("assets/game.js?v=2612231237"))).then(() => {
       if (ready) return;
       ready = true;
       face.handle = LazyGame.attach(face, { color: () => ink, button: btn, rest: () => (face === bigFace ? $("face-ctl").querySelector("[aria-pressed=true][data-mood]")?.dataset.mood : null) ?? "idle" });
@@ -665,7 +665,7 @@ if (bigFace) {
 // The rest of the page comes alive once someone scrolls to it, so the first screen does not pay for it.
 if (!still) addEventListener("scroll", () => {
   const s = document.createElement("script");
-  s.src = "assets/scenes.js?v=2612231229";
+  s.src = "assets/scenes.js?v=2612231237";
   document.head.append(s);
 }, { once: true, passive: true });
 
@@ -673,7 +673,7 @@ if (!still) addEventListener("scroll", () => {
 {
   const later = () => {
     const s = document.createElement("script");
-    s.src = "assets/app.js?v=2612231229";
+    s.src = "assets/app.js?v=2612231237";
     document.head.append(s);
   };
   addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.lazyOffer = e; dispatchEvent(new Event("lazyoffer")); }); // the browser may ask before app.js is here
