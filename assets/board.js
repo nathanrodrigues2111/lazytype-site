@@ -1,8 +1,8 @@
 // The leaderboard of the hidden game: three arcade letters, then who got out fastest and who flew longest. Only on the website; game.js
-// loads it. The server is ~/lazytype/scores (its README has the API). AT is empty until it is live: then there is no board anywhere.
+// loads it. The server is ~/lazytype/scores (its README has the API). While it has not answered, or AT is empty, there is no board anywhere.
 // Offline, slow or down: nothing waits for it, nothing complains, a result is kept and sent the next time.
 var LazyBoard = (() => {
-  const AT = "";
+  const AT = "https://lazytype-scores.lazyneilmedia.workers.dev";
   const KEYS = { id: "lazytype-game-id", name: "lazytype-game-letters", sent: "lazytype-game-sent", later: "lazytype-game-later" };
   const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* then it is forgotten */ } };
@@ -13,9 +13,11 @@ var LazyBoard = (() => {
   const week = () => { const d = new Date(); return Math.floor((d.getTime() / 864e5 + 3) / 7); }; // weeks start on Monday, 0:00 UTC
   const better = (board, a, b) => (board === "calm" ? a < b : a > b);
 
+  let up = false; // it has answered on this visit
   async function call(path, body) {
     const r = await fetch(AT + path, { ...(body ? { method: "POST", body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(7000) }), v = await r.json();
     if (!r.ok) throw Object.assign(new Error(v.error), { code: v.code });
+    up = true;
     return v;
   }
   // One ticket for all runs until a result is sent with it. It has to be older than that run.
@@ -178,5 +180,5 @@ var LazyBoard = (() => {
     result ? letters() : table();
     return { close: over };
   }
-  return { on: !!AT, start, offer, panel };
+  return { get on() { return up; }, start, offer, panel };
 })();
